@@ -57,6 +57,8 @@ export interface Cartao {
   apelido: string
   /** Últimos quatro dígitos; vazio quando o usuário não informou. */
   final: string
+  /** Dia do mês em que a fatura vence (1–31); ausente ou null quando o usuário não informou. */
+  diaVencimento?: number | null
   criadoEm: string
   atualizadoEm: string
   sincronizado: 0 | 1
@@ -87,6 +89,40 @@ export interface Fatura {
   sincronizado: 0 | 1
 }
 
+/**
+ * Conta a pagar. `mensal` aparece todo mês a partir de `inicio`, no dia `dia` (ou no último dia,
+ * em meses mais curtos); `unica` aparece só no mês `inicio`. O valor é a sugestão: ao pagar, vale o
+ * valor informado, e o último pago vira a sugestão dos meses seguintes.
+ */
+export interface Conta {
+  id: string
+  nome: string
+  categoriaId: string
+  valorCentavos: number
+  dia: number
+  repete: 'mensal' | 'unica'
+  /** Primeiro mês, "AAAA-MM". */
+  inicio: string
+  criadoEm: string
+  atualizadoEm: string
+  sincronizado: 0 | 1
+}
+
+/** Situação de uma conta num mês. O id é fixo por conta e mês, como o das faturas. */
+export interface PagamentoConta {
+  id: string
+  contaId: string
+  mes: string
+  paga: 0 | 1
+  pagaEm: string | null
+  valorCentavos: number | null
+  forma: FormaPagamento | null
+  /** A despesa lançada pelo pagamento; desmarcar a apaga. */
+  lancamentoId: string | null
+  atualizadoEm: string
+  sincronizado: 0 | 1
+}
+
 export interface Preferencia {
   chave: string
   valor: string
@@ -107,7 +143,7 @@ export interface Meta {
 }
 
 /** Tabelas que vão para a nuvem; preferências e meta ficam só no aparelho. */
-export const COLECOES = ['lancamentos', 'parcelas', 'cartoes', 'pessoas', 'faturas'] as const
+export const COLECOES = ['lancamentos', 'parcelas', 'cartoes', 'pessoas', 'faturas', 'contas', 'pagamentos'] as const
 export type Colecao = (typeof COLECOES)[number]
 
 export const db = new Dexie('gestorfinanceiro') as Dexie & {
@@ -116,6 +152,8 @@ export const db = new Dexie('gestorfinanceiro') as Dexie & {
   cartoes: EntityTable<Cartao, 'id'>
   pessoas: EntityTable<Pessoa, 'id'>
   faturas: EntityTable<Fatura, 'id'>
+  contas: EntityTable<Conta, 'id'>
+  pagamentos: EntityTable<PagamentoConta, 'id'>
   preferencias: EntityTable<Preferencia, 'chave'>
   exclusoes: EntityTable<Exclusao, 'chave'>
   meta: EntityTable<Meta, 'chave'>
@@ -168,6 +206,16 @@ db.version(3)
     lancamentos: 'id, data, criadoEm, tipo, cartaoId, sincronizado',
     parcelas: 'id, lancamentoId, pessoaId, cartaoId, mes, recebida, sincronizado',
     faturas: 'id, cartaoId, mes, sincronizado',
+  })
+  .upgrade(async (tx) => {
+    await tx.table('meta').delete('cursor')
+  })
+
+// v4: contas a pagar. O cursor volta a zero pelo mesmo motivo da v3.
+db.version(4)
+  .stores({
+    contas: 'id, sincronizado',
+    pagamentos: 'id, contaId, mes, sincronizado',
   })
   .upgrade(async (tx) => {
     await tx.table('meta').delete('cursor')
@@ -270,12 +318,116 @@ export async function marcarFatura(cartaoId: string, mes: string, paga: { dia: s
   avisarMudanca()
 }
 
-export async function adicionarCartao(apelido: string, final = ''): Promise<string> {
+export async function adicionarCartao(apelido: string, final = '', diaVencimento: number | null = null): Promise<string> {
   const id = crypto.randomUUID()
   const agora = new Date().toISOString()
-  await db.cartoes.add({ id, apelido: apelido.trim(), final: final.trim(), criadoEm: agora, atualizadoEm: agora, sincronizado: 0 })
+  await db.cartoes.add({ id, apelido: apelido.trim(), final: final.trim(), diaVencimento, criadoEm: agora, atualizadoEm: agora, sincronizado: 0 })
   avisarMudanca()
   return id
+}
+
+export async function definirVencimentoCartao(id: string, diaVencimento: number | null): Promise<void> {
+  await db.cartoes.update(id, { diaVencimento, atualizadoEm: new Date().toISOString(), sincronizado: 0 })
+  avisarMudanca()
+}
+
+export type DadosConta = Pick<Conta, 'nome' | 'categoriaId' | 'valorCentavos' | 'dia' | 'repete' | 'inicio'>
+
+/** Cria a conta, ou altera uma existente (vale para os meses ainda não pagos). */
+export async function salvarConta(dados: DadosConta, id?: string): Promise<string> {
+  const agora = new Date().toISOString()
+  const limpo = { ...dados, nome: dados.nome.trim() }
+  if (id) {
+    await db.contas.update(id, { ...limpo, atualizadoEm: agora, sincronizado: 0 })
+  } else {
+    id = crypto.randomUUID()
+    await db.contas.add({ ...limpo, id, criadoEm: agora, atualizadoEm: agora, sincronizado: 0 })
+  }
+  avisarMudanca()
+  return id
+}
+
+/** Apaga a conta e as marcações dela. As despesas já lançadas pelos pagamentos continuam nos gastos. */
+export async function excluirConta(id: string): Promise<void> {
+  const agora = new Date().toISOString()
+  await db.transaction('rw', [db.contas, db.pagamentos, db.exclusoes], async () => {
+    const pagamentos = await db.pagamentos.where('contaId').equals(id).primaryKeys()
+    await db.pagamentos.bulkDelete(pagamentos)
+    await db.contas.delete(id)
+    await db.exclusoes.bulkPut([
+      { chave: `contas:${id}`, colecao: 'contas', id, atualizadoEm: agora },
+      ...pagamentos.map((pagamentoId) => ({ chave: `pagamentos:${pagamentoId}`, colecao: 'pagamentos' as const, id: pagamentoId, atualizadoEm: agora })),
+    ])
+  })
+  avisarMudanca()
+}
+
+export function idDoPagamento(contaId: string, mes: string): string {
+  return `${contaId}-${mes}`
+}
+
+/** Marca a conta do mês como paga e lança a despesa do pagamento (categoria da conta, sem cartão). */
+export async function pagarConta(conta: Conta, mes: string, pagamento: { dia: string; valorCentavos: number; forma: FormaPagamento }): Promise<void> {
+  const agora = new Date().toISOString()
+  const lancamentoId = crypto.randomUUID()
+  await db.transaction('rw', [db.lancamentos, db.pagamentos, db.preferencias], async () => {
+    await db.preferencias.put({ chave: 'formaConta', valor: pagamento.forma })
+    await db.lancamentos.add({
+      id: lancamentoId,
+      tipo: 'despesa',
+      valorCentavos: pagamento.valorCentavos,
+      data: pagamento.dia,
+      descricao: conta.nome,
+      categoriaId: conta.categoriaId,
+      forma: pagamento.forma,
+      cartaoId: null,
+      parcelas: 1,
+      pessoaId: null,
+      primeiraParcela: null,
+      criadoEm: agora,
+      atualizadoEm: agora,
+      sincronizado: 0,
+    })
+    await db.pagamentos.put({
+      id: idDoPagamento(conta.id, mes),
+      contaId: conta.id,
+      mes,
+      paga: 1,
+      pagaEm: pagamento.dia,
+      valorCentavos: pagamento.valorCentavos,
+      forma: pagamento.forma,
+      lancamentoId,
+      atualizadoEm: agora,
+      sincronizado: 0,
+    })
+  })
+  avisarMudanca()
+}
+
+/** Desfaz o pagamento do mês: a conta volta para a pagar e a despesa lançada por ele é apagada. */
+export async function desmarcarConta(contaId: string, mes: string): Promise<void> {
+  const agora = new Date().toISOString()
+  const id = idDoPagamento(contaId, mes)
+  await db.transaction('rw', [db.lancamentos, db.pagamentos, db.exclusoes], async () => {
+    const atual = await db.pagamentos.get(id)
+    if (atual?.lancamentoId) {
+      await db.lancamentos.delete(atual.lancamentoId)
+      await db.exclusoes.put({ chave: `lancamentos:${atual.lancamentoId}`, colecao: 'lancamentos', id: atual.lancamentoId, atualizadoEm: agora })
+    }
+    await db.pagamentos.put({
+      id,
+      contaId,
+      mes,
+      paga: 0,
+      pagaEm: null,
+      valorCentavos: null,
+      forma: null,
+      lancamentoId: null,
+      atualizadoEm: agora,
+      sincronizado: 0,
+    })
+  })
+  avisarMudanca()
 }
 
 export async function adicionarPessoa(nome: string): Promise<string> {

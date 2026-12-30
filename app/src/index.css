@@ -1085,6 +1085,31 @@ label.linha:focus-within {
   margin-top: 18px;
 }
 
+/* No resumo o valor nunca corta: em tela estreita é o rótulo que quebra em duas linhas. */
+.resumo-fatura .linha-rotulo {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 8px 0;
+}
+
+.resumo-fatura .linha-valor {
+  flex: none;
+}
+
+/* Uma pessoa por bloco: a primeira linha é o total dela; as compras ficam alinhadas ao nome. */
+.grupo-pessoa + .grupo-pessoa {
+  margin-top: 10px;
+}
+
+.pessoa-total .item-titulo {
+  font-weight: 600;
+}
+
+.parcela-da-pessoa {
+  min-height: 58px;
+  padding-left: 70px;
+}
+
 .linha-forte {
   color: var(--tinta);
   font-weight: 600;
@@ -1149,6 +1174,140 @@ label.linha:focus-within {
 
 .folha-texto-topo {
   margin: 0 2px 14px;
+}
+
+/* ---------- Contas a pagar ---------- */
+
+/* A linha tem dois toques: abrir (a conta ou a fatura) e marcar como paga. */
+.conta {
+  padding: 0 8px 0 0;
+}
+
+.conta-abrir {
+  --tam-icone: 44px;
+  flex: 1;
+  min-width: 0;
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px 10px 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.conta-abrir:active {
+  background: var(--fundo);
+}
+
+.conta-paga .item-titulo,
+.conta-paga .item-valor {
+  color: var(--tinta-2);
+}
+
+.conta-paga .item-valor {
+  font-weight: 500;
+}
+
+.detalhe-atraso {
+  color: var(--perigo);
+  font-weight: 600;
+}
+
+.icone-paga {
+  color: var(--roxo);
+}
+
+/* Campos de formulário além do texto: valor com R$, lista de opções e data. */
+.campo-moeda {
+  position: relative;
+  display: flex;
+}
+
+.campo-moeda > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  color: var(--tinta-2);
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.campo-moeda input {
+  flex: 1;
+  min-width: 0;
+  padding-left: 44px;
+}
+
+.campo select,
+.campo input[type='date'] {
+  height: 50px;
+  padding: 0 14px;
+  border: 1px solid var(--tinta-3);
+  border-radius: 12px;
+  background: var(--folha);
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.campo select:focus,
+.campo input[type='date']:focus {
+  border-color: var(--roxo);
+  outline: 2px solid var(--roxo);
+  outline-offset: 0;
+}
+
+.segmentado-folha {
+  margin: 0;
+}
+
+.segmentado-folha button {
+  min-height: 44px;
+}
+
+.botao-excluir {
+  color: var(--perigo);
+}
+
+.confirmar-exclusao,
+.confirmar-desmarcar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.confirmar-exclusao .folha-texto {
+  margin: 0 2px;
+}
+
+.botao-largo {
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* Dia de vencimento do cartão: os 31 dias em grade, como um calendário sem semana. */
+.grade-dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.grade-dias button {
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fundo);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.grade-dias button[aria-pressed='true'] {
+  background: var(--roxo);
+  color: #fff;
 }
 
 /* ---------- Entrar ---------- */
@@ -1294,6 +1453,27 @@ label.linha:focus-within {
 @media (max-width: 370px) {
   .escolha {
     font-size: 11px;
+  }
+
+  /* Em 360px a conta de R$ 2.000,00 ainda deixa o nome e o "paga em" inteiros. */
+  .conta {
+    padding-right: 4px;
+  }
+
+  .conta-abrir {
+    --tam-icone: 40px;
+    gap: 10px;
+    padding-left: 12px;
+  }
+
+  /* Compra de outra pessoa na fatura: recuo menor e o nome quebra em vez de sumir em reticências. */
+  .parcela-da-pessoa {
+    padding-left: 54px;
+  }
+
+  .parcela-da-pessoa .item-titulo {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 

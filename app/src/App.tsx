@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useConta } from './dados/conta'
 import { iniciarSincronizacao, pararSincronizacao } from './dados/sincronizacao'
 import { useCaminho } from './rotas'
+import Contas from './telas/Contas'
 import Entrar from './telas/Entrar'
 import Faturas from './telas/Faturas'
 import Inicio from './telas/Inicio'
@@ -23,6 +24,7 @@ export default function App() {
   if (conta.fase === 'entrar') return <Entrar existeConta={conta.existeConta} motivo={conta.motivo} />
   if (caminho === '/lancar') return <Lancamento key={location.search} />
   if (caminho === '/receber') return <Receber />
-  if (caminho === '/faturas') return <Faturas />
+  if (caminho === '/faturas') return <Faturas key={location.search} />
+  if (caminho === '/contas') return <Contas />
   return <Inicio usuario={conta.usuario} />
 }

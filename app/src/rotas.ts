@@ -11,7 +11,7 @@ function avisar() {
 window.addEventListener('popstate', avisar)
 
 interface EstadoRota {
-  /** A tela foi aberta a partir do Início: voltar é desempilhar, não navegar. */
+  /** A tela foi aberta de dentro do app (Início ou outra tela): voltar é desempilhar, não navegar. */
   doInicio?: boolean
 }
 

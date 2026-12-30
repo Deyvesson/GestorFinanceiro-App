@@ -1,6 +1,6 @@
 # GestorFinanceiro
 
-Finanças da casa no celular: lançar um gasto em segundos, cartões com fatura e quem te deve por compras no seu cartão. Contexto de produto em [PRODUCT.md](PRODUCT.md); sistema visual em [DESIGN.md](DESIGN.md).
+Finanças da casa no celular: lançar um gasto em segundos, contas a pagar do mês, cartões com fatura e quem te deve por compras no seu cartão. Contexto de produto em [PRODUCT.md](PRODUCT.md); sistema visual em [DESIGN.md](DESIGN.md).
 
 ## Estrutura
 
@@ -38,7 +38,9 @@ Depois de criada a conta, o código não serve mais para nada.
 
 - **Login:** usuário e senha do próprio app. A senha é guardada só como hash scrypt; a sessão é um cookie HttpOnly/Secure/SameSite=Strict de 30 dias, renovado no uso, e o banco guarda só o SHA-256 do token. Toda chamada de dados confere a sessão. Cinco senhas erradas seguidas bloqueiam a conta por 15 minutos.
 - **Offline primeiro:** tudo é salvo no aparelho na hora. A sincronização envia o que mudou e recebe o que mudou em outros aparelhos: ao abrir, ao voltar a internet, ao voltar ao app, 1,5 s depois de cada mudança e a cada 5 minutos. Em conflito vence a alteração mais recente.
-- **Faturas** não guardam total: ele sai das compras a cada leitura. Só a situação (paga, o dia e o valor naquele momento) vai para a coleção `faturas`, com id fixo por cartão e mês. A API e o app precisam ir juntos para produção, porque a API antiga recusa a coleção `faturas`.
+- **Faturas** não guardam total: ele sai das compras a cada leitura. Só a situação (paga, o dia e o valor naquele momento) vai para a coleção `faturas`, com id fixo por cartão e mês.
+- **Contas a pagar** ficam na coleção `contas`; cada mês pago de uma conta é um registro em `pagamentos`, com id fixo por conta e mês, que aponta para a despesa lançada.
+- **API e app vão juntos para produção:** a API recusa coleções que não conhece, então uma API antiga recusaria `faturas`, `contas` e `pagamentos`.
 - **Sair** apaga os dados do aparelho (continuam na nuvem); se houver algo ainda não enviado, o app avisa antes.
 
 ## Rodar localmente
@@ -69,23 +71,31 @@ az staticwebapp secrets list -n gestorfinanceiro-swa -g rg-gestorfinanceiro --qu
 ## O que já funciona
 
 - **Entrar / criar conta** e **Conta** (no ícone de nuvem do Início): situação da sincronização, sincronizar agora, trocar senha e sair.
-- **Início:** gastos e receitas do mês, faturas do mês, parcelas a receber no mês, últimos lançamentos por dia e o botão Lançar.
+- **Início:** gastos e receitas do mês, contas a pagar do mês (em vermelho quando há atraso), faturas do mês, parcelas a receber no mês, últimos lançamentos por dia e o botão Lançar.
 - **Lançamento rápido** (`/lancar`):
   - despesa, receita ou compra de outra pessoa no seu cartão;
   - teclado próprio, com suporte ao teclado físico no computador: números, vírgula, apagar, Enter salva e Esc fecha;
   - categoria e pagamento já vêm com o último usado;
   - no crédito, você escolhe em que fatura a compra cai ("Fatura" ou "1ª fatura");
-  - cartões e pessoas são cadastrados na hora; os 4 últimos números do cartão são opcionais.
+  - cartões e pessoas são cadastrados na hora; os 4 últimos números e o dia de vencimento da fatura são opcionais.
 - **Compra de outra pessoa:** gera uma parcela por mês a partir do mês da 1ª parcela, fora dos seus gastos.
 - **A receber** (`/receber`, tocando em "Parcelas a receber"): atrasadas e um bloco por mês, filtro por pessoa, e cada parcela é marcada como recebida com um toque.
-- **Fatura** (`/faturas`, tocando em "Faturas deste mês"): um cartão e um mês por vez, com o total, sua parte, o que é de outras pessoas e as compras de cada lado. Dá para marcar a parcela de alguém como recebida, marcar a fatura como paga (com o dia) e desmarcar, e cadastrar cartão no "+".
+- **Fatura** (`/faturas`, tocando em "Faturas deste mês"): um cartão e um mês por vez, com o total, sua parte, o que é de outras pessoas e as suas compras. As compras de outras pessoas vêm num bloco por pessoa, com o total dela na fatura e quanto ainda falta receber. Dá para marcar a parcela de alguém como recebida, marcar a fatura como paga (com o dia) e desmarcar, definir o dia de vencimento do cartão e cadastrar cartão no "+".
+- **Contas a pagar** (`/contas`, tocando em "Contas a pagar no mês"): um mês por vez, com quanto falta pagar, o total, o já pago e as atrasadas de meses anteriores. Entram as contas cadastradas e as faturas dos cartões.
+  - A conta pode repetir todo mês ou ser de uma vez só. O valor sugerido ao pagar é o último pago (ou o editado depois dele), e dá para corrigir.
+  - Marcar uma conta como paga lança a despesa no dia e na forma do pagamento. Desmarcar pede confirmação e apaga essa despesa.
+  - Pagar a fatura aqui é a mesma marcação da tela Fatura e não lança despesa, porque as compras já estão nos gastos.
+  - Tocar na conta abre a edição (e a exclusão); tocar na fatura abre a tela Fatura daquele mês.
 - **Desfazer:** depois de salvar, o aviso tem um botão Desfazer.
 
-Ainda não existem: editar ou apagar cartões, contas a pagar e a receber, orçamento e metas, relatórios, backup e exportação.
+Ainda não existem: editar ou apagar cartões, editar ou apagar lançamentos, contas a receber fora do cartão, orçamento e metas, relatórios, backup e exportação.
 
 ## Suposições a confirmar
 
 - Categorias iniciais (`app/src/dados/categorias.ts`).
 - Centavos que sobram na divisão das parcelas vão para a 1ª parcela.
 - Os gastos do mês contam pela data da compra e pelo valor total, mesmo quando parcelados.
+- Uma conta nova cujo dia de vencimento já passou no mês começa no mês seguinte.
+- Excluir uma conta mantém as despesas dos meses já pagos.
+- As atrasadas de meses anteriores olham até 12 meses para trás.
 - O ícone do app é provisório, porque ainda não há logo.

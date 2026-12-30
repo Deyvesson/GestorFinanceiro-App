@@ -60,3 +60,14 @@ export function descreverParcelas(totalCentavos: number, quantidade: number): st
   if (primeira === demais) return `${quantidade}x de ${formatarReais(demais)}`
   return `1ª de ${formatarReais(primeira)} e ${quantidade - 1}x de ${formatarReais(demais)}`
 }
+
+/**
+ * Valor digitado num campo de texto ("1.234,56", "214,3", "R$ 90") em centavos; null se não for
+ * um valor válido. Ponto é milhar e vírgula é decimal, como se escreve no Brasil.
+ */
+export function centavosDoTexto(texto: string): number | null {
+  const limpo = texto.replace(/R\$/g, '').replace(/\s/g, '').replace(/\./g, '')
+  if (!/^\d{1,9}(,\d{0,2})?$/.test(limpo)) return null
+  const [inteiro, decimal = ''] = limpo.split(',')
+  return Number(inteiro) * 100 + Number(decimal.padEnd(2, '0'))
+}

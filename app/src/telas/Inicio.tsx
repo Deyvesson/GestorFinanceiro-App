@@ -7,9 +7,10 @@ import IconeCategoria from '../componentes/IconeCategoria'
 import { mostrarAviso, useAviso } from '../dados/aviso'
 import { categoriaPorId } from '../dados/categorias'
 import type { Usuario } from '../dados/conta'
-import { diaLongo, mesAtual, nomeDoMes } from '../dados/datas'
+import { diaLongo, hoje, mesAtual, nomeDoMes } from '../dados/datas'
 import { type Cartao, db, desfazerLancamento, type Lancamento, NOMES_FORMA, type Pessoa } from '../dados/db'
 import { formatarReais } from '../dados/dinheiro'
+import { montarContasDoMes, useDadosDasContas } from '../dados/contas'
 import { estaPaga, useFaturas } from '../dados/faturas'
 import { useSincronizacao } from '../dados/sincronizacao'
 import { navegar } from '../rotas'
@@ -29,6 +30,9 @@ export default function Inicio({ usuario }: { usuario: Usuario }) {
   const cartoes = useLiveQuery(() => db.cartoes.toArray(), [])
   const pessoas = useLiveQuery(() => db.pessoas.toArray(), [])
   const faturas = useFaturas()
+  const dadosDasContas = useDadosDasContas()
+  const contasDoMes = dadosDasContas ? montarContasDoMes(mes, dadosDasContas) : null
+  const contasAtrasadas = (contasDoMes?.anteriores.length ?? 0) > 0 || (contasDoMes?.aPagar.some((item) => item.vencimento && item.vencimento < hoje()) ?? false)
   const aviso = useAviso()
   const sincronizacao = useSincronizacao()
   const [contaAberta, setContaAberta] = useState(false)
@@ -80,6 +84,13 @@ export default function Inicio({ usuario }: { usuario: Usuario }) {
           <span className="linha-rotulo">Receitas</span>
           <span className="linha-valor num">{formatarReais(somar(doMes, 'receita'))}</span>
         </div>
+        <button type="button" className="linha" onClick={() => navegar('/contas', { estado: { doInicio: true } })}>
+          <span className="linha-rotulo">Contas a pagar no mês</span>
+          <span className={`linha-valor num${contasAtrasadas ? ' valor-atrasado' : ''}`}>
+            {formatarReais(contasDoMes?.faltaCentavos ?? 0)}
+            <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
+          </span>
+        </button>
         <button type="button" className="linha" onClick={() => navegar('/faturas', { estado: { doInicio: true } })}>
           <span className="linha-rotulo">Faturas deste mês</span>
           <span className="linha-valor num">
