@@ -1,0 +1,1285 @@
+/* GestorFinanceiro · O de sempre
+   O padrão dos apps de finanças pessoais, feito com capricho (régua: Organizze).
+   Folha branca sobre cinza claro, tinta quase preta e um único roxo para ação e seleção.
+   Categorias em círculos de tinta clara; números tabulares; fonte do sistema. */
+
+:root {
+  color-scheme: light;
+  --fundo: #f2f2f7;
+  --folha: #ffffff;
+  --tinta: #111827;
+  --tinta-2: #5b6170;
+  --tinta-3: #8a8f9c;
+  --fio: #e4e4eb;
+
+  --roxo: #6c2bd9;
+  --roxo-forte: #5a1fc0;
+  --roxo-claro: #f1eafd;
+  --roxo-no-escuro: #c9b5f5;
+  --desligado: #ede9f6;
+  --desligado-tinta: #6e6684;
+  --verde-texto: #15803d;
+  --perigo: #b42318;
+
+  --fonte: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --raio: 14px;
+  --tam-icone: 52px;
+  --sair: cubic-bezier(0.16, 1, 0.3, 1);
+
+  font-family: var(--fonte);
+  line-height: 1.4;
+  background: var(--fundo);
+  color: var(--tinta);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  caret-color: var(--roxo);
+  scrollbar-color: var(--tinta-3) transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--roxo);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 3px solid var(--roxo);
+  outline-offset: 2px;
+}
+
+h1[tabindex='-1']:focus {
+  outline: none;
+}
+
+.num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.primeira-maiuscula {
+  display: inline-block;
+}
+
+.primeira-maiuscula::first-letter {
+  text-transform: uppercase;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Peças comuns ---------- */
+
+.botao-redondo {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fundo);
+  color: var(--tinta);
+}
+
+.botao-principal {
+  width: 100%;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--roxo);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  transition:
+    background-color 150ms ease-out,
+    transform 120ms ease-out;
+}
+
+.botao-principal:active:not(:disabled) {
+  background: var(--roxo-forte);
+  transform: scale(0.98);
+}
+
+.botao-principal:disabled {
+  background: var(--desligado);
+  color: var(--desligado-tinta);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .botao-principal:hover:not(:disabled) {
+    background: var(--roxo-forte);
+  }
+}
+
+.icone-categoria,
+.avatar {
+  width: var(--tam-icone);
+  height: var(--tam-icone);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.icone-traco {
+  width: 46%;
+  height: 46%;
+}
+
+.avatar {
+  font-size: calc(var(--tam-icone) * 0.36);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.icone-neutro {
+  background: var(--fundo);
+  color: var(--tinta-2);
+}
+
+/* Lista agrupada: o bloco branco de cantos arredondados com fios entre as linhas. */
+.grupo {
+  margin: 20px 16px 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--fio);
+  border-radius: var(--raio);
+  background: var(--folha);
+  overflow: hidden;
+}
+
+.linha {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  text-align: left;
+}
+
+.linha + .linha {
+  border-top: 1px solid var(--fio);
+}
+
+button.linha:active {
+  background: var(--fundo);
+}
+
+label.linha:focus-within {
+  box-shadow: inset 0 0 0 2px var(--roxo);
+}
+
+.linha-rotulo {
+  flex: none;
+}
+
+.linha-valor {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--tinta-2);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.linha-valor svg {
+  flex: none;
+  color: var(--tinta-3);
+}
+
+.linha-campo {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  text-align: right;
+}
+
+.linha-campo::placeholder,
+.campo input::placeholder {
+  color: var(--tinta-2);
+}
+
+.erro {
+  margin: 12px 20px 0;
+  color: var(--perigo);
+  font-size: 14px;
+}
+
+/* ---------- Lançamento ---------- */
+
+.lancamento {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--folha);
+  animation: subir 320ms var(--sair);
+}
+
+.lancamento-rolagem {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding-bottom: 8px;
+}
+
+/* Os blocos nunca encolhem (a lista tem overflow escondido e cortaria as linhas): quem rola é a área. */
+.lancamento-rolagem > * {
+  flex-shrink: 0;
+}
+
+.lancamento-topo {
+  display: grid;
+  /* Laterais nunca menores que os botões; o título encolhe (reticências) antes de encostar neles. */
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: max(12px, env(safe-area-inset-top)) 16px 0;
+}
+
+.lancamento-topo h1 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.botao-data {
+  justify-self: end;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fundo);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.segmentado {
+  display: flex;
+  margin: 14px 16px 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fundo);
+}
+
+.segmentado button {
+  flex: 1;
+  padding: 9px 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tinta-2);
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.segmentado button[aria-pressed='true'] {
+  background: var(--folha);
+  color: var(--tinta);
+  box-shadow: 0 1px 3px rgb(17 24 39 / 0.14);
+}
+
+/* A área do valor fica com a altura que sobra (até um teto): o valor centralizado no ar,
+   sem buraco entre a lista e o teclado. */
+.valor-area {
+  flex: 1 0 auto;
+  max-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 16px 0;
+}
+
+.valor {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+.valor:focus {
+  outline: none;
+}
+
+.valor:focus-visible {
+  outline: 2px solid var(--roxo);
+  outline-offset: 6px;
+  border-radius: 12px;
+}
+
+.valor-corpo {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.valor-pedido {
+  animation: tremer 360ms ease-out;
+}
+
+.valor-pedido .valor-falta {
+  color: var(--perigo);
+}
+
+.dica-valor {
+  margin: 4px 0 0;
+  color: var(--perigo);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.valor-moeda {
+  margin-top: 10px;
+  color: var(--tinta-2);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.valor-numero {
+  font-size: 52px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.valor-falta {
+  color: var(--tinta-3);
+}
+
+.digito-novo {
+  display: inline-block;
+  animation: digito 200ms var(--sair);
+}
+
+.linha-escolhas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding: 20px 16px 0;
+}
+
+.escolha {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--tinta-2);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.escolha > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.escolha[aria-pressed='true'] {
+  color: var(--tinta);
+}
+
+.escolha .icone-categoria,
+.escolha .avatar {
+  transition: outline-color 160ms ease-out;
+  outline: 2.5px solid transparent;
+  outline-offset: 3px;
+}
+
+.escolha[aria-pressed='true'] .icone-categoria,
+.escolha[aria-pressed='true'] .avatar {
+  outline-color: var(--roxo);
+}
+
+.nota {
+  margin: 2px 0 6px;
+  color: var(--tinta-2);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.lancamento-base {
+  flex: none;
+  padding: 6px 16px max(16px, env(safe-area-inset-bottom));
+  background: var(--folha);
+}
+
+.lancamento-base .botao-principal {
+  margin-top: 8px;
+}
+
+.teclado {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.tecla {
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font-size: 26px;
+  font-weight: 500;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 120ms ease-out;
+}
+
+.tecla:active {
+  background: var(--fundo);
+}
+
+@media (hover: hover) {
+  .tecla:hover {
+    background: var(--fundo);
+  }
+}
+
+/* Na folha de lançamento as linhas são um pouco mais baixas: quatro linhas e a nota cabem acima do teclado. */
+.lancamento .grupo {
+  margin-top: 16px;
+}
+
+.lancamento .linha {
+  min-height: 48px;
+}
+
+/* ---------- Folha (dialog) ---------- */
+
+.folha {
+  width: 100%;
+  max-width: 520px;
+  max-height: 85dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--folha);
+  color: var(--tinta);
+}
+
+.folha[open] {
+  animation: subir 280ms var(--sair);
+}
+
+.folha::backdrop {
+  background: rgb(17 24 39 / 0.4);
+}
+
+.folha[open]::backdrop {
+  animation: aparecer 200ms ease-out;
+}
+
+.folha-corpo {
+  max-height: 85dvh;
+  overflow-y: auto;
+  padding: 14px 16px max(20px, env(safe-area-inset-bottom));
+}
+
+.folha-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.folha-topo h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.opcoes {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--fio);
+  border-radius: var(--raio);
+  overflow: hidden;
+}
+
+.opcao {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  font-size: 16px;
+  text-align: left;
+}
+
+.opcao + .opcao {
+  border-top: 1px solid var(--fio);
+}
+
+.opcao:active {
+  background: var(--fundo);
+}
+
+.opcao[aria-pressed='true'] {
+  font-weight: 600;
+}
+
+.opcao-icone {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--tinta-2);
+}
+
+.opcao-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.opcao-detalhe {
+  color: var(--tinta-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.opcao-marca {
+  flex: none;
+  color: var(--roxo);
+}
+
+.opcao-acao,
+.opcao-acao .opcao-icone {
+  color: var(--roxo);
+  font-weight: 600;
+}
+
+.opcao-campo {
+  justify-content: space-between;
+}
+
+.opcao-campo input {
+  padding: 6px 10px;
+  border: 1px solid var(--tinta-3);
+  border-radius: 10px;
+  background: var(--folha);
+}
+
+.grade-categorias {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px 4px;
+  padding: 4px 0;
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.campo input {
+  height: 50px;
+  padding: 0 14px;
+  border: 1px solid var(--tinta-3);
+  border-radius: 12px;
+  background: var(--folha);
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.campo input:focus {
+  border-color: var(--roxo);
+  outline: 2px solid var(--roxo);
+  outline-offset: 0;
+}
+
+.formulario .erro {
+  margin: 0;
+}
+
+/* ---------- Início ---------- */
+
+.inicio {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) 0 calc(150px + env(safe-area-inset-bottom));
+}
+
+.inicio-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px 0 20px;
+}
+
+.inicio-topo h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.resumo {
+  margin-top: 14px;
+}
+
+.resumo .linha-valor {
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.ultimos h2 {
+  margin: 32px 20px 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.dia h3 {
+  margin: 18px 20px 0;
+  color: var(--tinta-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dia .grupo {
+  margin-top: 8px;
+}
+
+.item {
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+}
+
+.item .icone-categoria,
+.item .avatar {
+  /* Anel branco: no destaque de chegada o círculo não some no tom roxo-claro. */
+  box-shadow: 0 0 0 2px var(--folha);
+}
+
+.item + .item {
+  border-top: 1px solid var(--fio);
+}
+
+.item-novo {
+  animation: pousar 1600ms var(--sair);
+}
+
+.item-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.item-titulo,
+.item-detalhe {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-titulo {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.item-detalhe {
+  color: var(--tinta-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.item-valor {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.item-receita {
+  color: var(--verde-texto);
+}
+
+.vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 16px 0;
+  padding: 28px 24px;
+  border-radius: var(--raio);
+  background: var(--folha);
+  color: var(--tinta-2);
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.vazio p {
+  max-width: 32ch;
+  margin: 0;
+}
+
+.vazio .vazio-titulo {
+  margin-top: 8px;
+  color: var(--tinta);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.inicio-base {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 24px 16px max(16px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--fundo) 65%, rgb(242 242 247 / 0));
+}
+
+.botao-lancar {
+  box-shadow: 0 6px 20px rgb(108 43 217 / 0.3);
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 6px 6px 6px 16px;
+  border-radius: var(--raio);
+  background: var(--tinta);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 8px 24px rgb(17 24 39 / 0.22);
+  animation: subir 260ms var(--sair);
+}
+
+.aviso button {
+  flex: none;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--roxo-no-escuro);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.aviso button:focus-visible {
+  outline-color: var(--roxo-no-escuro);
+}
+
+/* ---------- Telas secundárias (A receber) ---------- */
+
+.tela {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 0 max(40px, env(safe-area-inset-bottom));
+}
+
+.tela-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px 0;
+}
+
+.tela-topo h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.filtro-pessoas {
+  display: flex;
+  gap: 4px;
+  padding: 18px 12px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filtro-pessoas .escolha {
+  flex: none;
+  width: 72px;
+}
+
+.mes-titulo {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 20px 0;
+  color: var(--tinta-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mes-titulo + .grupo {
+  margin-top: 8px;
+}
+
+.valor-atrasado {
+  color: var(--perigo) !important;
+}
+
+.parcela {
+  padding-right: 8px;
+}
+
+.parcela-recebida .item-titulo,
+.parcela-recebida .item-valor {
+  color: var(--tinta-2);
+}
+
+.parcela-recebida .item-valor {
+  font-weight: 500;
+}
+
+/* Marcar parcela como recebida: círculo vazio que vira check roxo (escolhido). */
+.marcar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin-left: -4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: transparent;
+}
+
+.marcar::before {
+  content: '';
+  grid-area: 1 / 1;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--tinta-3);
+  border-radius: 50%;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out;
+}
+
+.marcar svg {
+  grid-area: 1 / 1;
+  position: relative;
+}
+
+.marcar[aria-pressed='true'] {
+  color: #fff;
+}
+
+.marcar[aria-pressed='true']::before {
+  border-color: var(--roxo);
+  background: var(--roxo);
+}
+
+/* ---------- Entrar ---------- */
+
+.entrar {
+  max-width: 420px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: max(32px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
+}
+
+.entrar-icone {
+  border-radius: 14px;
+}
+
+.entrar h1 {
+  margin: 20px 0 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.entrar-texto {
+  max-width: 36ch;
+  margin: 8px 0 28px;
+  color: var(--tinta-2);
+  font-size: 15px;
+}
+
+.entrar .botao-principal {
+  margin-top: 8px;
+}
+
+.campo-senha {
+  position: relative;
+  display: flex;
+}
+
+.campo-senha input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 52px;
+}
+
+.campo-olho {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--tinta-2);
+}
+
+.campo-dica {
+  color: var(--tinta-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* ---------- Conta ---------- */
+
+.conta-quem {
+  cursor: default;
+}
+
+.opcao:disabled {
+  cursor: default;
+}
+
+.folha-texto {
+  margin: 14px 2px 0;
+  color: var(--tinta-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.formulario .folha-texto {
+  margin: 0 2px 4px;
+}
+
+.botao-perigo {
+  background: var(--perigo);
+}
+
+.botao-perigo:active:not(:disabled) {
+  background: #912018;
+}
+
+@media (hover: hover) {
+  .botao-perigo:hover:not(:disabled) {
+    background: #912018;
+  }
+}
+
+.botao-secundario {
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--tinta);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.botao-secundario:active {
+  background: var(--fundo);
+}
+
+/* ---------- Telas maiores e telas baixas ---------- */
+
+@media (min-width: 600px) {
+  .lancamento {
+    inset: 0;
+    width: 440px;
+    height: fit-content;
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    border-radius: 20px;
+    box-shadow:
+      0 24px 64px rgb(17 24 39 / 0.16),
+      0 2px 8px rgb(17 24 39 / 0.06);
+    overflow: hidden;
+  }
+
+  .lancamento-topo {
+    padding-top: 16px;
+  }
+
+  .folha {
+    margin: auto;
+    border-radius: 20px;
+  }
+}
+
+@media (max-width: 370px) {
+  .escolha {
+    font-size: 11px;
+  }
+}
+
+@media (max-height: 760px) {
+  .lancamento {
+    --tam-icone: 46px;
+  }
+
+  /* Em tela baixa o conteúdo rola por trás do teclado: o fio marca a borda. */
+  .lancamento-base {
+    border-top: 1px solid var(--fio);
+  }
+
+  .valor-area {
+    padding-top: 14px;
+  }
+
+  .valor-numero {
+    font-size: 44px;
+  }
+
+  .valor-moeda {
+    margin-top: 7px;
+    font-size: 20px;
+  }
+
+  .linha-escolhas {
+    padding-top: 16px;
+  }
+
+  .lancamento .grupo {
+    margin-top: 14px;
+  }
+
+  .lancamento .linha {
+    min-height: 46px;
+  }
+
+  .tecla {
+    height: 46px;
+  }
+
+  .lancamento-base .botao-principal {
+    height: 50px;
+  }
+}
+
+@media (max-height: 680px) {
+  .lancamento {
+    --tam-icone: 40px;
+  }
+
+  .lancamento-rolagem {
+    padding-bottom: 2px;
+  }
+
+  .segmentado {
+    margin-top: 10px;
+  }
+
+  .valor-area {
+    padding-top: 8px;
+  }
+
+  .valor-numero {
+    font-size: 40px;
+  }
+
+  .linha-escolhas {
+    padding-top: 12px;
+  }
+
+  .escolha {
+    gap: 5px;
+  }
+
+  .lancamento .grupo {
+    margin-top: 12px;
+  }
+
+  .lancamento .linha {
+    min-height: 44px;
+  }
+
+  /* A tecla nunca fica abaixo de 44px: a altura sai das margens de cima. */
+  .tecla {
+    height: 44px;
+    font-size: 24px;
+  }
+}
+
+@media (max-height: 650px) {
+  .lancamento-topo {
+    padding-top: 8px;
+  }
+
+  .segmentado {
+    margin-top: 8px;
+  }
+
+  .valor-area {
+    padding-top: 4px;
+  }
+
+  .valor-numero {
+    font-size: 36px;
+  }
+
+  .linha-escolhas {
+    padding-top: 8px;
+  }
+
+  .lancamento .grupo {
+    margin-top: 8px;
+  }
+}
+
+/* ---------- Movimento ---------- */
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes digito {
+  from {
+    opacity: 0.35;
+    transform: translateY(8px) scale(0.9);
+  }
+}
+
+@keyframes tremer {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+/* O lançamento recém-salvo pousa no topo da lista e o tom roxo se dissolve. */
+@keyframes pousar {
+  0% {
+    background: var(--roxo-claro);
+    transform: translateY(-12px);
+  }
+  30% {
+    background: var(--roxo-claro);
+    transform: none;
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

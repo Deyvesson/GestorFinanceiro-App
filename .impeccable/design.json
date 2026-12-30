@@ -1,0 +1,615 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T00:00:00Z",
+  "title": "Design System: GestorFinanceiro",
+  "extensions": {
+    "colorMeta": {
+      "fundo": {
+        "role": "neutral",
+        "displayName": "Fundo",
+        "canonical": "#f2f2f7",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252527",
+          "#424244",
+          "#616164",
+          "#828286",
+          "#a5a5a8",
+          "#c9c9cb",
+          "#eeeef0"
+        ]
+      },
+      "folha": {
+        "role": "neutral",
+        "displayName": "Folha",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#111827",
+        "tonalRamp": [
+          "#090b0f",
+          "#21252d",
+          "#3c424e",
+          "#596172",
+          "#7a8294",
+          "#9ea5b3",
+          "#c4c9d3",
+          "#ebeef4"
+        ]
+      },
+      "tinta-2": {
+        "role": "neutral",
+        "displayName": "Tinta 2",
+        "canonical": "#5b6170",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#22252b",
+          "#3e424c",
+          "#5c616e",
+          "#7c8290",
+          "#a0a5b0",
+          "#c6c9d1",
+          "#eceef3"
+        ]
+      },
+      "tinta-3": {
+        "role": "neutral",
+        "displayName": "Tinta 3",
+        "canonical": "#8a8f9c",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#23252a",
+          "#3f424a",
+          "#5d616c",
+          "#7e828e",
+          "#a1a5ae",
+          "#c6c9d0",
+          "#edeef2"
+        ]
+      },
+      "fio": {
+        "role": "neutral",
+        "displayName": "Fio",
+        "canonical": "#e4e4eb",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252527",
+          "#414145",
+          "#616166",
+          "#828287",
+          "#a4a4a9",
+          "#c9c9cc",
+          "#eeeef0"
+        ]
+      },
+      "roxo": {
+        "role": "primary",
+        "displayName": "Roxo",
+        "canonical": "#6c2bd9",
+        "tonalRamp": [
+          "#0d0424",
+          "#291257",
+          "#482490",
+          "#6a38cd",
+          "#8a5ff5",
+          "#a88fff",
+          "#cabcff",
+          "#efe7ff"
+        ]
+      },
+      "roxo-forte": {
+        "role": "primary",
+        "displayName": "Roxo forte",
+        "canonical": "#5a1fc0",
+        "tonalRamp": [
+          "#0c0522",
+          "#271554",
+          "#45298b",
+          "#663fc7",
+          "#8664ee",
+          "#a592fd",
+          "#c8bdff",
+          "#ede8ff"
+        ]
+      },
+      "roxo-claro": {
+        "role": "primary",
+        "displayName": "Roxo claro",
+        "canonical": "#f1eafd",
+        "tonalRamp": [
+          "#0c0a0e",
+          "#26242a",
+          "#44404a",
+          "#645e6d",
+          "#857f8e",
+          "#a7a3af",
+          "#cac7d0",
+          "#efedf3"
+        ]
+      },
+      "roxo-no-escuro": {
+        "role": "primary",
+        "displayName": "Roxo no escuro",
+        "canonical": "#c9b5f5",
+        "tonalRamp": [
+          "#0d0914",
+          "#282037",
+          "#463a5f",
+          "#675689",
+          "#8978ad",
+          "#aa9dc8",
+          "#ccc3e2",
+          "#f0ebfd"
+        ]
+      },
+      "desligado": {
+        "role": "neutral",
+        "displayName": "Desligado",
+        "canonical": "#ede9f6",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#262429",
+          "#434148",
+          "#625f69",
+          "#84808b",
+          "#a6a3ac",
+          "#cac8ce",
+          "#efeef1"
+        ]
+      },
+      "desligado-tinta": {
+        "role": "neutral",
+        "displayName": "Desligado tinta",
+        "canonical": "#6e6684",
+        "tonalRamp": [
+          "#0c0a10",
+          "#26232f",
+          "#443f52",
+          "#635c77",
+          "#857d99",
+          "#a7a1b8",
+          "#cac6d7",
+          "#efedf6"
+        ]
+      },
+      "verde-texto": {
+        "role": "semantic",
+        "displayName": "Verde texto",
+        "canonical": "#15803d",
+        "tonalRamp": [
+          "#010f04",
+          "#052e13",
+          "#0f4f25",
+          "#1a7439",
+          "#43975a",
+          "#79b686",
+          "#abd6b3",
+          "#def6e2"
+        ]
+      },
+      "perigo": {
+        "role": "semantic",
+        "displayName": "Perigo",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#1c0301",
+          "#470d08",
+          "#771d14",
+          "#aa2e22",
+          "#d25344",
+          "#e98576",
+          "#fdb4a8",
+          "#ffe3db"
+        ]
+      }
+    },
+    "categoryPairs": [
+      {
+        "id": "alimentacao",
+        "fundo": "#FDE7D3",
+        "traco": "#C2410C"
+      },
+      {
+        "id": "mercado",
+        "fundo": "#DCFCE7",
+        "traco": "#15803D"
+      },
+      {
+        "id": "transporte",
+        "fundo": "#DBEAFE",
+        "traco": "#1D4ED8"
+      },
+      {
+        "id": "casa",
+        "fundo": "#FEF3C7",
+        "traco": "#B45309"
+      },
+      {
+        "id": "saude",
+        "fundo": "#FCE7F3",
+        "traco": "#BE185D"
+      },
+      {
+        "id": "lazer",
+        "fundo": "#CFFAFE",
+        "traco": "#0E7490"
+      },
+      {
+        "id": "compras",
+        "fundo": "#E0F2FE",
+        "traco": "#0369A1"
+      },
+      {
+        "id": "educacao",
+        "fundo": "#E0E7FF",
+        "traco": "#4338CA"
+      },
+      {
+        "id": "assinaturas",
+        "fundo": "#FFE4E6",
+        "traco": "#BE123C"
+      },
+      {
+        "id": "outros",
+        "fundo": "#F1F5F9",
+        "traco": "#475569"
+      },
+      {
+        "id": "salario",
+        "fundo": "#DCFCE7",
+        "traco": "#15803D"
+      },
+      {
+        "id": "extra",
+        "fundo": "#ECFCCB",
+        "traco": "#4D7C0F"
+      },
+      {
+        "id": "reembolso",
+        "fundo": "#CCFBF1",
+        "traco": "#0F766E"
+      }
+    ],
+    "avatarPairs": [
+      {
+        "fundo": "#CCFBF1",
+        "tinta": "#115E59"
+      },
+      {
+        "fundo": "#DBEAFE",
+        "tinta": "#1E40AF"
+      },
+      {
+        "fundo": "#DCFCE7",
+        "tinta": "#166534"
+      },
+      {
+        "fundo": "#FEF3C7",
+        "tinta": "#92400E"
+      },
+      {
+        "fundo": "#FCE7F3",
+        "tinta": "#9D174D"
+      },
+      {
+        "fundo": "#E0F2FE",
+        "tinta": "#075985"
+      }
+    ],
+    "typographyMeta": {
+      "valor": {
+        "displayName": "Valor",
+        "purpose": "O valor sendo digitado no lançamento; 44px abaixo de 760px de altura, 40px abaixo de 680px, 36px abaixo de 650px."
+      },
+      "valor-moeda": {
+        "displayName": "Valor moeda",
+        "purpose": "O R$ menor em tinta 2 ao lado do valor; 20px em telas baixas."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Nome do mês no Início."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Título de seção (Últimos lançamentos)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Barra de topo, título de folha, botão principal, título do estado vazio."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Opções de folha e itens de lançamento."
+      },
+      "row": {
+        "displayName": "Row",
+        "purpose": "Linhas da lista agrupada."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Segmentado, chip de data, rótulo de campo, aviso."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Detalhe de item, nota de parcelas, detalhe de opção."
+      },
+      "choice": {
+        "displayName": "Choice",
+        "purpose": "Nome sob o círculo de categoria ou pessoa; 11px abaixo de 370px de largura."
+      },
+      "key": {
+        "displayName": "Key",
+        "purpose": "Dígitos do teclado; 24px abaixo de 680px de altura."
+      }
+    },
+    "shadows": [
+      {
+        "name": "segmento-ativo",
+        "value": "0 1px 3px rgb(17 24 39 / 0.14)",
+        "purpose": "Polegar do segmentado."
+      },
+      {
+        "name": "lancar",
+        "value": "0 6px 20px rgb(108 43 217 / 0.3)",
+        "purpose": "Pílula Lançar fixa no Início."
+      },
+      {
+        "name": "aviso",
+        "value": "0 8px 24px rgb(17 24 39 / 0.22)",
+        "purpose": "Toast escuro de salvo com Desfazer."
+      },
+      {
+        "name": "cartao-desktop",
+        "value": "0 24px 64px rgb(17 24 39 / 0.16), 0 2px 8px rgb(17 24 39 / 0.06)",
+        "purpose": "Lançamento como cartão de 440px a partir de 600px de largura."
+      },
+      {
+        "name": "veu-folha",
+        "value": "rgb(17 24 39 / 0.4)",
+        "purpose": "Backdrop do dialog."
+      },
+      {
+        "name": "anel-branco",
+        "value": "0 0 0 2px #ffffff",
+        "purpose": "Anel em volta do círculo do item, visível sobre o tom de chegada."
+      }
+    ],
+    "focus": [
+      {
+        "name": "foco-global",
+        "value": "outline: 3px solid #6c2bd9; outline-offset: 2px",
+        "purpose": "Todo :focus-visible."
+      },
+      {
+        "name": "foco-linha",
+        "value": "box-shadow: inset 0 0 0 2px #6c2bd9",
+        "purpose": "Linha com campo em foco."
+      },
+      {
+        "name": "foco-campo",
+        "value": "border-color: #6c2bd9; outline: 2px solid #6c2bd9; outline-offset: 0",
+        "purpose": "Campo de formulário em foco."
+      },
+      {
+        "name": "anel-escolha",
+        "value": "outline: 2.5px solid #6c2bd9; outline-offset: 3px",
+        "purpose": "Categoria ou pessoa escolhida."
+      }
+    ],
+    "motion": [
+      {
+        "name": "sair",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Curva de entrada de telas, folhas, aviso, dígito e pouso."
+      },
+      {
+        "name": "subir",
+        "value": "translateY(28px) e opacidade 0 até o lugar; 320ms (lançamento), 280ms (folha), 260ms (aviso)",
+        "purpose": "Entrada de superfícies."
+      },
+      {
+        "name": "aparecer",
+        "value": "opacidade 0 até 1, 200ms ease-out",
+        "purpose": "Véu da folha."
+      },
+      {
+        "name": "digito",
+        "value": "de opacity 0.35, translateY(8px) scale(0.9); 200ms sair",
+        "purpose": "Cada dígito novo do valor."
+      },
+      {
+        "name": "tremer",
+        "value": "translateX ±6px, 360ms ease-out",
+        "purpose": "Salvar sem valor."
+      },
+      {
+        "name": "pousar",
+        "value": "fundo #f1eafd e translateY(-12px) até transparente, 1600ms sair",
+        "purpose": "Lançamento recém-salvo no topo da lista."
+      },
+      {
+        "name": "toque",
+        "value": "background-color 120 a 180ms ease-out; botão principal scale(0.98) em 120ms",
+        "purpose": "Respostas de toque."
+      },
+      {
+        "name": "reduzir-movimento",
+        "value": "prefers-reduced-motion: reduce leva animações e transições a 1ms e uma iteração",
+        "purpose": "Respeito à preferência do sistema."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "estreito",
+        "value": "max-width: 370px"
+      },
+      {
+        "name": "desktop",
+        "value": "min-width: 600px"
+      },
+      {
+        "name": "baixo-1",
+        "value": "max-height: 760px"
+      },
+      {
+        "name": "baixo-2",
+        "value": "max-height: 680px",
+        "purpose": "Teclas de 44px com dígitos de 24px, piso do teclado."
+      },
+      {
+        "name": "baixo-3",
+        "value": "max-height: 650px",
+        "purpose": "Teclas ficam em 44px; a altura sai do topo, do segmentado, do valor (36px) e das margens acima da lista."
+      }
+    ],
+    "pwa": {
+      "themeColor": "#f2f2f7",
+      "backgroundColor": "#f2f2f7"
+    }
+  },
+  "components": [
+    {
+      "name": "Botão principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Pílula roxa de largura total para Salvar e Lançar.",
+      "html": "<button class=\"ds-botao-principal\">Salvar</button> <button class=\"ds-botao-principal\" disabled>Salvar</button>",
+      "css": ".ds-botao-principal { width: 100%; height: 54px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: #6c2bd9; color: #fff; font: 600 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; cursor: pointer; transition: background-color 150ms ease-out, transform 120ms ease-out; margin-bottom: 8px; } .ds-botao-principal:hover:not(:disabled) { background: #5a1fc0; } .ds-botao-principal:active:not(:disabled) { background: #5a1fc0; transform: scale(0.98); } .ds-botao-principal:focus-visible { outline: 3px solid #6c2bd9; outline-offset: 2px; } .ds-botao-principal:disabled { background: #ede9f6; color: #6e6684; cursor: default; }"
+    },
+    {
+      "name": "Botão redondo",
+      "kind": "button",
+      "refersTo": "button-round",
+      "description": "Círculo cinza de 40px para fechar e voltar.",
+      "html": "<button class=\"ds-botao-redondo\" aria-label=\"Fechar\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg></button>",
+      "css": ".ds-botao-redondo { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #f2f2f7; color: #111827; cursor: pointer; } .ds-botao-redondo:hover { background: #e4e4eb; } .ds-botao-redondo:active { background: #e4e4eb; } .ds-botao-redondo:focus-visible { outline: 3px solid #6c2bd9; outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmentado",
+      "kind": "nav",
+      "refersTo": "segmented",
+      "description": "Despesa, Receita, Outra pessoa: trilho em pílula com polegar branco.",
+      "html": "<div class=\"ds-segmentado\"><button aria-pressed=\"true\">Despesa</button><button aria-pressed=\"false\">Receita</button><button aria-pressed=\"false\">Outra pessoa</button></div>",
+      "css": ".ds-segmentado { display: flex; padding: 3px; border-radius: 999px; background: #f2f2f7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; } .ds-segmentado button { flex: 1; padding: 9px 0; border: 0; border-radius: 999px; background: transparent; color: #5b6170; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out; } .ds-segmentado button:hover { color: #111827; } .ds-segmentado button:active { color: #111827; } .ds-segmentado button:focus-visible { outline: 3px solid #6c2bd9; outline-offset: 2px; } .ds-segmentado button[aria-pressed='true'] { background: #fff; color: #111827; box-shadow: 0 1px 3px rgb(17 24 39 / 0.14); }"
+    },
+    {
+      "name": "Lista agrupada",
+      "kind": "card",
+      "refersTo": "grouped-list",
+      "description": "Bloco branco de 14px com fios entre linhas de 52px.",
+      "html": "<div style=\"background:#f2f2f7;padding:16px\"><div class=\"ds-grupo\"><button class=\"ds-linha\"><span>Pagamento</span><span class=\"ds-linha-valor\">Nubank crédito <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 18 6-6-6-6\"/></svg></span></button><button class=\"ds-linha\"><span>Parcelas</span><span class=\"ds-linha-valor\">À vista <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 18 6-6-6-6\"/></svg></span></button></div></div>",
+      "css": ".ds-grupo { border: 1px solid #e4e4eb; border-radius: 14px; background: #fff; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; } .ds-linha { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; border: 0; background: none; color: #111827; font-family: inherit; font-size: 15px; font-weight: 400; text-align: left; cursor: pointer; } .ds-linha + .ds-linha { border-top: 1px solid #e4e4eb; } .ds-linha:hover { background: #f2f2f7; } .ds-linha:active { background: #f2f2f7; } .ds-linha:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #6c2bd9; } .ds-linha-valor { display: flex; align-items: center; gap: 4px; color: #5b6170; } .ds-linha-valor svg { color: #8a8f9c; }"
+    },
+    {
+      "name": "Valor",
+      "kind": "custom",
+      "description": "Assinatura: R$ menor e valor grande tabular, com os dígitos que faltam esmaecidos.",
+      "html": "<output class=\"ds-valor\" tabindex=\"0\"><span class=\"ds-valor-moeda\">R$</span><span class=\"ds-valor-numero\">27<span class=\"ds-valor-falta\">,00</span></span></output>",
+      "css": ".ds-valor { display: flex; justify-content: center; align-items: flex-start; gap: 6px; padding: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; color: #111827; } .ds-valor:hover { cursor: default; } .ds-valor:active { cursor: default; } .ds-valor:focus-visible { outline: 2px solid #6c2bd9; outline-offset: 6px; border-radius: 12px; } .ds-valor-moeda { margin-top: 10px; color: #5b6170; font-size: 24px; font-weight: 600; } .ds-valor-numero { font-size: 52px; line-height: 1.1; letter-spacing: -0.03em; } .ds-valor-falta { color: #8a8f9c; }"
+    },
+    {
+      "name": "Escolha de categoria",
+      "kind": "chip",
+      "refersTo": "category-circle",
+      "description": "Círculo de tinta clara com ícone de traço; a escolhida ganha anel roxo.",
+      "html": "<div style=\"display:flex;gap:16px\"><button class=\"ds-escolha\" aria-pressed=\"true\"><span class=\"ds-circulo\" style=\"background:#DCFCE7\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#15803D\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8\" cy=\"21\" r=\"1\"/><circle cx=\"19\" cy=\"21\" r=\"1\"/><path d=\"M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12\"/></svg></span><span>Mercado</span></button><button class=\"ds-escolha\" aria-pressed=\"false\"><span class=\"ds-circulo\" style=\"background:#DBEAFE\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#1D4ED8\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><circle cx=\"16\" cy=\"18\" r=\"2\"/></svg></span><span>Transporte</span></button></div>",
+      "css": ".ds-escolha { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 4px 0; border: 0; background: none; color: #5b6170; font: 500 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; letter-spacing: -0.01em; cursor: pointer; } .ds-escolha .ds-circulo { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; outline: 2.5px solid transparent; outline-offset: 3px; transition: outline-color 160ms ease-out; } .ds-escolha .ds-circulo svg { width: 46%; height: 46%; } .ds-escolha:hover { color: #111827; } .ds-escolha:active .ds-circulo { outline-color: #e4e4eb; } .ds-escolha:focus-visible { outline: 3px solid #6c2bd9; outline-offset: 2px; } .ds-escolha[aria-pressed='true'] { color: #111827; } .ds-escolha[aria-pressed='true'] .ds-circulo { outline-color: #6c2bd9; }"
+    },
+    {
+      "name": "Tecla",
+      "kind": "button",
+      "refersTo": "key",
+      "description": "Tecla transparente do teclado 3x4; 48px, nunca abaixo de 44px em tela baixa.",
+      "html": "<div class=\"ds-teclado\"><button class=\"ds-tecla\">1</button><button class=\"ds-tecla\">2</button><button class=\"ds-tecla\">3</button></div>",
+      "css": ".ds-teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; } .ds-tecla { height: 48px; min-height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: #111827; font: 500 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; cursor: pointer; transition: background-color 120ms ease-out; } .ds-tecla:hover { background: #f2f2f7; } .ds-tecla:active { background: #f2f2f7; } .ds-tecla:focus-visible { outline: 3px solid #6c2bd9; outline-offset: 2px; }"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Campo de formulário em folha.",
+      "html": "<label class=\"ds-campo\">Nome<input placeholder=\"Ex.: Ana\"></label>",
+      "css": ".ds-campo { display: flex; flex-direction: column; gap: 6px; color: #111827; font: 600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; } .ds-campo input { height: 50px; padding: 0 14px; border: 1px solid #8a8f9c; border-radius: 12px; background: #fff; color: #111827; font-family: inherit; font-size: 17px; font-weight: 400; } .ds-campo input::placeholder { color: #5b6170; } .ds-campo input:hover { border-color: #5b6170; } .ds-campo input:active { border-color: #6c2bd9; } .ds-campo input:focus-visible, .ds-campo input:focus { border-color: #6c2bd9; outline: 2px solid #6c2bd9; outline-offset: 0; }"
+    },
+    {
+      "name": "Aviso",
+      "kind": "custom",
+      "refersTo": "toast",
+      "description": "Toast escuro de salvo com Desfazer, acima do Lançar.",
+      "html": "<div class=\"ds-aviso\" role=\"status\"><span>Lançamento salvo</span><button>Desfazer</button></div>",
+      "css": ".ds-aviso { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 14px; background: #111827; color: #fff; font: 400 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; box-shadow: 0 8px 24px rgb(17 24 39 / 0.22); } .ds-aviso button { padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: #c9b5f5; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .ds-aviso button:hover { background: rgb(255 255 255 / 0.08); } .ds-aviso button:active { background: rgb(255 255 255 / 0.12); } .ds-aviso button:focus-visible { outline: 3px solid #c9b5f5; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O de sempre",
+    "overview": "O padrão que a categoria de finanças pessoais já ensinou, executado com capricho no nível do Organizze. Nada aqui tenta ser autoral: folha branca sobre cinza claro, tinta quase preta, um único roxo para agir e escolher, categorias como círculos de tinta clara, fonte do sistema e números tabulares. O usuário está em pé no caixa com o celular numa mão; o sistema existe para que ele reconheça tudo à primeira vista e salve em poucos segundos.\n\nO capricho mora nos detalhes que a categoria às vezes descuida: o valor cresce dígito a dígito com os zeros que faltam esmaecidos, o lançamento salvo pousa no topo da lista com um tom roxo que se dissolve, a tela de lançamento encolhe em degraus para caber inteira em celulares baixos, e todo movimento cai para quase nada quando o sistema pede menos movimento. Direções autorais foram oferecidas e recusadas a favor do padrão; o sistema não deve ganhar ornamento, textura nem fonte de marca.",
+    "keyCharacteristics": [
+      "Folha branca (#ffffff) sobre fundo cinza (#f2f2f7), listas agrupadas com fios finos.",
+      "Um só roxo (#6c2bd9) para a ação principal, a seleção, o foco e o cursor.",
+      "Fonte do sistema com números tabulares em todo valor em reais.",
+      "Pílulas para ações e segmentado; círculos para categorias, pessoas e botões de ícone.",
+      "Ícones de traço (lucide), nunca glifos ou emoji."
+    ],
+    "rules": [
+      {
+        "name": "The One Purple Rule",
+        "body": "O roxo da interface significa \"agir\" ou \"escolhido\"; nenhum outro elemento de interface (texto, borda, fundo de linha) usa roxo fora desses papéis.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Circle Rule",
+        "body": "Cor de categoria vive só dentro do círculo: fundo claro e traço escuro do mesmo par. Linhas, textos e valores continuam em tinta neutra.",
+        "section": "colors"
+      },
+      {
+        "name": "The Waiting Zeros Rule",
+        "body": "No valor, o que já foi digitado vem em tinta cheia e os dígitos que faltam (\",00\", \"0\") em tinta 3; o último dígito entra com a animação de dígito.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Rows Rule",
+        "body": "Listas e linhas nunca têm sombra; separação é fio (#e4e4eb) ou mudança de fundo.",
+        "section": "elevation"
+      },
+      {
+        "name": "The 44px Key Rule",
+        "body": "A tecla do teclado nunca fica abaixo de 44px de altura, em nenhum degrau; quando falta altura, ela sai das margens e do valor acima da lista, nunca do alvo de toque.",
+        "section": "layout"
+      }
+    ],
+    "dos": [
+      "Do usar o roxo (#6c2bd9) só para ação principal, seleção, foco e cursor.",
+      "Do pôr todo valor em reais em números tabulares (`.num`).",
+      "Do agrupar dados em blocos brancos de 14px com fios de 1px (#e4e4eb) sobre o fundo #f2f2f7.",
+      "Do desenhar categorias como círculo de fundo claro com ícone de traço lucide na cor escura do mesmo par.",
+      "Do manter a ação principal em pílula de 54px ao alcance do polegar, presa à base.",
+      "Do entrar com `cubic-bezier(0.16, 1, 0.3, 1)` e manter a redução de movimento em 1ms.",
+      "Do encolher a tela de lançamento em degraus de altura (760, 680, 650px) em vez de cortar ou esconder campos.",
+      "Do manter toda tecla do teclado com pelo menos 44px de altura; em tela baixa, tirar a altura do espaço acima da lista."
+    ],
+    "donts": [
+      "Don't introduzir um segundo acento, fonte de marca, textura ou ornamento; o padrão foi escolhido no lugar de direções autorais.",
+      "Don't usar cor de categoria fora do círculo (em texto, borda ou fundo de linha).",
+      "Don't pôr sombra em linhas ou grupos; sombra é só para o que flutua (Lançar, aviso, folha, cartão no desktop).",
+      "Don't usar glifos, emoji ou caracteres como ícone; ícones são SVG de traço.",
+      "Don't pôr rótulos em caixa alta ou \"eyebrows\" acima de títulos."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "ffeddef2778ba4afe20d4560101c39744403a6440473f25dbed2feb197136700"
+  }
+}

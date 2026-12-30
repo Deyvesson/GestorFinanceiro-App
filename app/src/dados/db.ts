@@ -1,0 +1,258 @@
+import Dexie, { type EntityTable } from 'dexie'
+import { dividirParcelas } from './dinheiro'
+import { somarMeses } from './datas'
+
+export type TipoLancamento = 'despesa' | 'receita' | 'terceiro'
+export type FormaPagamento = 'credito' | 'debito' | 'pix' | 'dinheiro'
+
+/**
+ * Um lançamento do usuário. `terceiro` é a compra de outra pessoa num cartão do usuário:
+ * não entra nos gastos dele e gera uma parcela por mês em `parcelas`.
+ * IDs são UUIDs para a sincronização com a API não colidir entre aparelhos.
+ */
+export interface Lancamento {
+  id: string
+  tipo: TipoLancamento
+  valorCentavos: number
+  /** Dia da compra, "AAAA-MM-DD". */
+  data: string
+  descricao: string
+  /** Ausente na compra de outra pessoa. */
+  categoriaId: string | null
+  /** Ausente na receita. */
+  forma: FormaPagamento | null
+  cartaoId: string | null
+  parcelas: number
+  pessoaId: string | null
+  /** Mês da fatura da 1ª parcela, "AAAA-MM"; só na compra de outra pessoa. */
+  primeiraParcela: string | null
+  criadoEm: string
+  /** Última alteração neste aparelho ou no servidor; decide quem vence na sincronização. */
+  atualizadoEm: string
+  /** 0 até a API confirmar o recebimento (IndexedDB não indexa booleanos). */
+  sincronizado: 0 | 1
+}
+
+/** Parcela que outra pessoa deve, uma por mês de fatura; marcada como recebida uma a uma. */
+export interface ParcelaTerceiro {
+  id: string
+  lancamentoId: string
+  pessoaId: string
+  cartaoId: string
+  numero: number
+  total: number
+  mes: string
+  valorCentavos: number
+  recebida: 0 | 1
+  recebidaEm: string | null
+  atualizadoEm: string
+  sincronizado: 0 | 1
+}
+
+export interface Cartao {
+  id: string
+  apelido: string
+  /** Últimos quatro dígitos. */
+  final: string
+  criadoEm: string
+  atualizadoEm: string
+  sincronizado: 0 | 1
+}
+
+export interface Pessoa {
+  id: string
+  nome: string
+  criadaEm: string
+  atualizadoEm: string
+  sincronizado: 0 | 1
+}
+
+export interface Preferencia {
+  chave: string
+  valor: string
+}
+
+/** Registro apagado neste aparelho que ainda precisa ser apagado no servidor. */
+export interface Exclusao {
+  chave: string
+  colecao: Colecao
+  id: string
+  atualizadoEm: string
+}
+
+/** Dados internos do aparelho: conta logada e cursor da sincronização. */
+export interface Meta {
+  chave: string
+  valor: string
+}
+
+/** Tabelas que vão para a nuvem; preferências e meta ficam só no aparelho. */
+export const COLECOES = ['lancamentos', 'parcelas', 'cartoes', 'pessoas'] as const
+export type Colecao = (typeof COLECOES)[number]
+
+export const db = new Dexie('gestorfinanceiro') as Dexie & {
+  lancamentos: EntityTable<Lancamento, 'id'>
+  parcelas: EntityTable<ParcelaTerceiro, 'id'>
+  cartoes: EntityTable<Cartao, 'id'>
+  pessoas: EntityTable<Pessoa, 'id'>
+  preferencias: EntityTable<Preferencia, 'chave'>
+  exclusoes: EntityTable<Exclusao, 'chave'>
+  meta: EntityTable<Meta, 'chave'>
+}
+
+// Novas tabelas entram numa nova versão, sem apagar as anteriores.
+db.version(1).stores({
+  lancamentos: 'id, data, criadoEm, tipo, sincronizado',
+  parcelas: 'id, lancamentoId, pessoaId, mes, recebida',
+  cartoes: 'id, apelido',
+  pessoas: 'id, nome',
+  preferencias: 'chave',
+})
+
+// v2: sincronização com a nuvem. Tudo o que já existia no aparelho sobe na primeira vez.
+db.version(2)
+  .stores({
+    lancamentos: 'id, data, criadoEm, tipo, sincronizado',
+    parcelas: 'id, lancamentoId, pessoaId, mes, recebida, sincronizado',
+    cartoes: 'id, apelido, sincronizado',
+    pessoas: 'id, nome, sincronizado',
+    preferencias: 'chave',
+    exclusoes: 'chave',
+    meta: 'chave',
+  })
+  .upgrade(async (tx) => {
+    const agora = new Date().toISOString()
+    await tx.table('lancamentos').toCollection().modify((item) => {
+      item.atualizadoEm ??= item.criadoEm ?? agora
+      item.sincronizado = 0
+    })
+    await tx.table('parcelas').toCollection().modify((item) => {
+      item.atualizadoEm ??= item.recebidaEm ?? agora
+      item.sincronizado = 0
+    })
+    await tx.table('cartoes').toCollection().modify((item) => {
+      item.atualizadoEm ??= item.criadoEm ?? agora
+      item.sincronizado = 0
+    })
+    await tx.table('pessoas').toCollection().modify((item) => {
+      item.atualizadoEm ??= item.criadaEm ?? agora
+      item.sincronizado = 0
+    })
+  })
+
+/** Avisa a sincronização de que algo mudou no aparelho (ela espera um pouco e envia). */
+export const mudancasLocais = new EventTarget()
+function avisarMudanca() {
+  mudancasLocais.dispatchEvent(new Event('mudou'))
+}
+
+export type NovoLancamento = Omit<Lancamento, 'id' | 'criadoEm' | 'atualizadoEm' | 'sincronizado'>
+
+/** Grava o lançamento (e as parcelas, se for de outra pessoa) e lembra as escolhas para o próximo. */
+export async function salvarLancamento(novo: NovoLancamento): Promise<string> {
+  const id = crypto.randomUUID()
+  const criadoEm = new Date().toISOString()
+  await db.transaction('rw', [db.lancamentos, db.parcelas, db.preferencias], async () => {
+    await db.lancamentos.add({ ...novo, id, criadoEm, atualizadoEm: criadoEm, sincronizado: 0 })
+    if (novo.tipo === 'terceiro' && novo.pessoaId && novo.cartaoId && novo.primeiraParcela) {
+      const valores = dividirParcelas(novo.valorCentavos, novo.parcelas)
+      await db.parcelas.bulkAdd(
+        valores.map((valorCentavos, indice) => ({
+          id: crypto.randomUUID(),
+          lancamentoId: id,
+          pessoaId: novo.pessoaId as string,
+          cartaoId: novo.cartaoId as string,
+          numero: indice + 1,
+          total: novo.parcelas,
+          mes: somarMeses(novo.primeiraParcela as string, indice),
+          valorCentavos,
+          recebida: 0 as const,
+          recebidaEm: null,
+          atualizadoEm: criadoEm,
+          sincronizado: 0 as const,
+        })),
+      )
+    }
+    const lembrar: Preferencia[] = []
+    if (novo.categoriaId) lembrar.push({ chave: `categoria:${novo.tipo}`, valor: novo.categoriaId })
+    if (novo.tipo === 'despesa' && novo.forma) lembrar.push({ chave: 'forma', valor: novo.forma })
+    if (novo.cartaoId) lembrar.push({ chave: 'cartao', valor: novo.cartaoId })
+    await db.preferencias.bulkPut(lembrar)
+  })
+  avisarMudanca()
+  return id
+}
+
+/** Apaga o lançamento e as parcelas dele, deixando a exclusão anotada para o servidor. */
+export async function desfazerLancamento(id: string): Promise<void> {
+  const agora = new Date().toISOString()
+  await db.transaction('rw', [db.lancamentos, db.parcelas, db.exclusoes], async () => {
+    const parcelas = await db.parcelas.where('lancamentoId').equals(id).primaryKeys()
+    await db.parcelas.bulkDelete(parcelas)
+    await db.lancamentos.delete(id)
+    await db.exclusoes.bulkPut([
+      { chave: `lancamentos:${id}`, colecao: 'lancamentos', id, atualizadoEm: agora },
+      ...parcelas.map((parcelaId) => ({
+        chave: `parcelas:${parcelaId}`,
+        colecao: 'parcelas' as const,
+        id: parcelaId,
+        atualizadoEm: agora,
+      })),
+    ])
+  })
+  avisarMudanca()
+}
+
+/** Marca (ou desmarca) que a pessoa pagou essa parcela. */
+export async function marcarParcela(id: string, recebida: boolean): Promise<void> {
+  const agora = new Date().toISOString()
+  await db.parcelas.update(id, {
+    recebida: recebida ? 1 : 0,
+    recebidaEm: recebida ? agora : null,
+    atualizadoEm: agora,
+    sincronizado: 0,
+  })
+  avisarMudanca()
+}
+
+export async function adicionarCartao(apelido: string, final: string): Promise<string> {
+  const id = crypto.randomUUID()
+  const agora = new Date().toISOString()
+  await db.cartoes.add({ id, apelido: apelido.trim(), final, criadoEm: agora, atualizadoEm: agora, sincronizado: 0 })
+  avisarMudanca()
+  return id
+}
+
+export async function adicionarPessoa(nome: string): Promise<string> {
+  const id = crypto.randomUUID()
+  const agora = new Date().toISOString()
+  await db.pessoas.add({ id, nome: nome.trim(), criadaEm: agora, atualizadoEm: agora, sincronizado: 0 })
+  avisarMudanca()
+  return id
+}
+
+export async function lerPreferencias(): Promise<Record<string, string>> {
+  const todas = await db.preferencias.toArray()
+  return Object.fromEntries(todas.map(({ chave, valor }) => [chave, valor]))
+}
+
+/**
+ * Pede ao navegador para não apagar os dados sob pressão de espaço (o Safari apaga dados de sites
+ * não instalados após um tempo sem uso). Devolve se o armazenamento ficou persistente.
+ */
+export async function pedirArmazenamentoPersistente(): Promise<boolean> {
+  if (!navigator.storage?.persist) return false
+  if (await navigator.storage.persisted()) return true
+  return navigator.storage.persist()
+}
+
+export function nomeDoCartao(cartao: Pick<Cartao, 'apelido' | 'final'>): string {
+  return `${cartao.apelido} ••${cartao.final}`
+}
+
+export const NOMES_FORMA: Record<FormaPagamento, string> = {
+  credito: 'Crédito',
+  debito: 'Débito',
+  pix: 'Pix',
+  dinheiro: 'Dinheiro',
+}

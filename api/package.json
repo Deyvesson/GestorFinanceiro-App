@@ -1,0 +1,25 @@
+{
+  "name": "gestorfinanceiro-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "commonjs",
+  "main": "dist/functions/*.js",
+  "scripts": {
+    "build": "rimraf dist && tsc",
+    "watch": "tsc -w",
+    "clean": "rimraf dist",
+    "prestart": "npm run build",
+    "start": "func start",
+    "test": "npm run build && node --test \"dist/testes/*.test.js\""
+  },
+  "dependencies": {
+    "@azure/cosmos": "^4.10.4",
+    "@azure/functions": "^4.17.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "rimraf": "^6.1.7",
+    "typescript": "^7.0.2"
+  }
+}
