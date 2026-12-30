@@ -62,6 +62,7 @@ Outros diferenciais oferecidos e **não** escolhidos como centro: previsibilidad
   - pagar a fatura é só marcar como paga, com o dia. O pagamento não vira lançamento e não conta de novo nos gastos;
   - limite do cartão fica de fora por enquanto;
   - os 4 últimos números do cartão são opcionais;
+  - o cartão pode ser editado (nome, final e vencimento) e só pode ser excluído se não tiver compras (resposta do usuário em 30/12/2026);
   - na fatura, as compras de outras pessoas aparecem num bloco por pessoa, com o total dela naquela fatura e quanto ainda falta receber (pedido do usuário em 30/12/2026).
 - **Contas a pagar (respostas do usuário em 30/12/2026):**
   - a tela mostra um mês por vez ("As contas do mês"): quanto falta pagar, as contas a pagar (atrasadas e as que vencem primeiro no topo) e as pagas;
@@ -85,7 +86,7 @@ Outros diferenciais oferecidos e **não** escolhidos como centro: previsibilidad
   - editar uma conta muda os meses ainda não pagos; os pagos guardam o valor que foi pago;
   - "Atrasadas de meses anteriores" olha até 12 meses para trás;
   - conta paga só por Pix, débito ou dinheiro (crédito fica de fora, porque aí a despesa seria uma compra na fatura);
-  - o dia de vencimento do cartão é definido no cadastro do cartão ou na tela Fatura; num mês mais curto, vale o último dia do mês;
+  - o dia de vencimento do cartão é definido no cadastro do cartão ou em "Editar cartão", na tela Fatura; num mês mais curto, vale o último dia do mês;
   - Cosmos DB: database `gestorfinanceiro` com 400 RU/s compartilhados entre os containers, deixando 600 RU/s da camada gratuita para outro app.
 - **Em aberto:**
   - backup e exportação;

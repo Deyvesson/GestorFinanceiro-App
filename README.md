@@ -80,7 +80,7 @@ az staticwebapp secrets list -n gestorfinanceiro-swa -g rg-gestorfinanceiro --qu
   - cartões e pessoas são cadastrados na hora; os 4 últimos números e o dia de vencimento da fatura são opcionais.
 - **Compra de outra pessoa:** gera uma parcela por mês a partir do mês da 1ª parcela, fora dos seus gastos.
 - **A receber** (`/receber`, tocando em "Parcelas a receber"): atrasadas e um bloco por mês, filtro por pessoa, e cada parcela é marcada como recebida com um toque.
-- **Fatura** (`/faturas`, tocando em "Faturas deste mês"): um cartão e um mês por vez, com o total, sua parte, o que é de outras pessoas e as suas compras. As compras de outras pessoas vêm num bloco por pessoa, com o total dela na fatura e quanto ainda falta receber. Dá para marcar a parcela de alguém como recebida, marcar a fatura como paga (com o dia) e desmarcar, definir o dia de vencimento do cartão e cadastrar cartão no "+".
+- **Fatura** (`/faturas`, tocando em "Faturas deste mês"): um cartão e um mês por vez, com o total, sua parte, o que é de outras pessoas e as suas compras. As compras de outras pessoas vêm num bloco por pessoa, com o total dela na fatura e quanto ainda falta receber. Dá para marcar a parcela de alguém como recebida, marcar a fatura como paga (com o dia) e desmarcar, editar o cartão (nome, final e vencimento) e cadastrar cartão no "+". Excluir um cartão só é possível quando ele não tem compras.
 - **Contas a pagar** (`/contas`, tocando em "Contas a pagar no mês"): um mês por vez, com quanto falta pagar, o total, o já pago e as atrasadas de meses anteriores. Entram as contas cadastradas e as faturas dos cartões.
   - A conta pode repetir todo mês ou ser de uma vez só. O valor sugerido ao pagar é o último pago (ou o editado depois dele), e dá para corrigir.
   - Marcar uma conta como paga lança a despesa no dia e na forma do pagamento. Desmarcar pede confirmação e apaga essa despesa.
@@ -88,7 +88,7 @@ az staticwebapp secrets list -n gestorfinanceiro-swa -g rg-gestorfinanceiro --qu
   - Tocar na conta abre a edição (e a exclusão); tocar na fatura abre a tela Fatura daquele mês.
 - **Desfazer:** depois de salvar, o aviso tem um botão Desfazer.
 
-Ainda não existem: editar ou apagar cartões, editar ou apagar lançamentos, contas a receber fora do cartão, orçamento e metas, relatórios, backup e exportação.
+Ainda não existem: editar ou apagar lançamentos, contas a receber fora do cartão, orçamento e metas, relatórios, backup e exportação.
 
 ## Suposições a confirmar
 

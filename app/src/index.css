@@ -1284,32 +1284,6 @@ label.linha:focus-within {
   margin: 0 2px;
 }
 
-.botao-largo {
-  width: 100%;
-  margin-top: 12px;
-}
-
-/* Dia de vencimento do cartão: os 31 dias em grade, como um calendário sem semana. */
-.grade-dias {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
-}
-
-.grade-dias button {
-  height: 44px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--fundo);
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.grade-dias button[aria-pressed='true'] {
-  background: var(--roxo);
-  color: #fff;
-}
-
 /* ---------- Entrar ---------- */
 
 .entrar {

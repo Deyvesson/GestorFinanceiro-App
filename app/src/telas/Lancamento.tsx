@@ -5,7 +5,7 @@ import Avatar from '../componentes/Avatar'
 import CampoData from '../componentes/CampoData'
 import Folha from '../componentes/Folha'
 import IconeCategoria from '../componentes/IconeCategoria'
-import NovoCartao from '../componentes/NovoCartao'
+import FormularioCartao from '../componentes/FormularioCartao'
 import { Linha, Opcao } from '../componentes/Opcoes'
 import Teclado from '../componentes/Teclado'
 import { mostrarAviso } from '../dados/aviso'
@@ -462,7 +462,7 @@ export default function Lancamento() {
       </Folha>
 
       <Folha aberta={folha === 'novoCartao'} titulo="Novo cartão de crédito" aoFechar={fechar}>
-        <NovoCartao
+        <FormularioCartao
           aoSalvar={(id) => {
             setEscolhaForma('credito')
             setEscolhaCartao(id)

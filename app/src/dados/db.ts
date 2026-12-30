@@ -326,9 +326,43 @@ export async function adicionarCartao(apelido: string, final = '', diaVencimento
   return id
 }
 
-export async function definirVencimentoCartao(id: string, diaVencimento: number | null): Promise<void> {
-  await db.cartoes.update(id, { diaVencimento, atualizadoEm: new Date().toISOString(), sincronizado: 0 })
+export type DadosCartao = Pick<Cartao, 'apelido' | 'final' | 'diaVencimento'>
+
+export async function editarCartao(id: string, dados: DadosCartao): Promise<void> {
+  await db.cartoes.update(id, {
+    apelido: dados.apelido.trim(),
+    final: dados.final.trim(),
+    diaVencimento: dados.diaVencimento,
+    atualizadoEm: new Date().toISOString(),
+    sincronizado: 0,
+  })
   avisarMudanca()
+}
+
+/** Compras lançadas no cartão: as suas no crédito e as de outras pessoas. */
+export function contarComprasDoCartao(id: string): Promise<number> {
+  return db.lancamentos.where('cartaoId').equals(id).count()
+}
+
+/**
+ * Apaga o cartão e as marcações de fatura paga dele. Só vale para cartão sem compras: com compras,
+ * as faturas e o que outras pessoas devem perderiam o cartão, então a exclusão é recusada.
+ */
+export async function excluirCartao(id: string): Promise<boolean> {
+  const agora = new Date().toISOString()
+  const excluiu = await db.transaction('rw', [db.cartoes, db.lancamentos, db.faturas, db.exclusoes], async () => {
+    if ((await contarComprasDoCartao(id)) > 0) return false
+    const faturas = await db.faturas.where('cartaoId').equals(id).primaryKeys()
+    await db.faturas.bulkDelete(faturas)
+    await db.cartoes.delete(id)
+    await db.exclusoes.bulkPut([
+      { chave: `cartoes:${id}`, colecao: 'cartoes', id, atualizadoEm: agora },
+      ...faturas.map((faturaId) => ({ chave: `faturas:${faturaId}`, colecao: 'faturas' as const, id: faturaId, atualizadoEm: agora })),
+    ])
+    return true
+  })
+  if (excluiu) avisarMudanca()
+  return excluiu
 }
 
 export type DadosConta = Pick<Conta, 'nome' | 'categoriaId' | 'valorCentavos' | 'dia' | 'repete' | 'inicio'>

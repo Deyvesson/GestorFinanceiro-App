@@ -5,17 +5,17 @@ import Avatar from '../componentes/Avatar'
 import CampoData from '../componentes/CampoData'
 import Folha from '../componentes/Folha'
 import IconeCategoria from '../componentes/IconeCategoria'
-import NovoCartao from '../componentes/NovoCartao'
+import FormularioCartao from '../componentes/FormularioCartao'
 import { Linha, Opcao } from '../componentes/Opcoes'
 import { categoriaPorId } from '../dados/categorias'
 import { vencimentoNoMes } from '../dados/contas'
 import { diaCurto, hoje, mesAtual, mesLongo, ontem, somarMeses } from '../dados/datas'
-import { db, definirVencimentoCartao, marcarFatura, marcarParcela, nomeDoCartao } from '../dados/db'
+import { db, marcarFatura, marcarParcela, nomeDoCartao } from '../dados/db'
 import { formatarCentavos, formatarReais } from '../dados/dinheiro'
 import { estaPaga, faturaDe, type ItemFatura, lancadoDepoisDoPagamento, type ResumoFatura, useFaturas } from '../dados/faturas'
 import { voltarAoInicio } from '../rotas'
 
-type FolhaAberta = null | 'pagar' | 'novoCartao' | 'vencimento'
+type FolhaAberta = null | 'pagar' | 'novoCartao' | 'editarCartao'
 
 /** Aberta pela lista de contas, a fatura já vem no cartão e no mês da conta tocada. */
 function daUrl(chave: 'cartao' | 'mes'): string | null {
@@ -307,8 +307,8 @@ export default function Faturas() {
           )}
 
           <section className="grupo" aria-label={`Cartão ${cartao.apelido}`}>
-            <Linha rotulo="Vencimento da fatura" aoTocar={() => setFolha('vencimento')}>
-              {cartao.diaVencimento ? `dia ${cartao.diaVencimento}` : 'Definir'}
+            <Linha rotulo="Editar cartão" aoTocar={() => setFolha('editarCartao')}>
+              {cartao.diaVencimento ? `vence dia ${cartao.diaVencimento}` : 'sem vencimento'}
             </Linha>
           </section>
 
@@ -361,36 +361,22 @@ export default function Faturas() {
         </div>
       </Folha>
 
-      <Folha aberta={folha === 'vencimento'} titulo="Vencimento da fatura" aoFechar={fechar}>
+      <Folha aberta={folha === 'editarCartao'} titulo="Editar cartão" aoFechar={fechar}>
         {cartao && (
-          <>
-            <p className="folha-texto folha-texto-topo">
-              Dia em que a fatura do {cartao.apelido} vence. Com ele, a fatura entra em Contas a pagar no dia certo.
-            </p>
-            <div className="grade-dias" role="group" aria-label="Dia de vencimento">
-              {Array.from({ length: 31 }, (_, indice) => indice + 1).map((numero) => (
-                <button
-                  key={numero}
-                  type="button"
-                  className="num"
-                  aria-pressed={cartao.diaVencimento === numero}
-                  onClick={() => void definirVencimentoCartao(cartao.id, numero).then(fechar)}
-                >
-                  {numero}
-                </button>
-              ))}
-            </div>
-            {cartao.diaVencimento && (
-              <button type="button" className="botao-secundario botao-largo" onClick={() => void definirVencimentoCartao(cartao.id, null).then(fechar)}>
-                Tirar o dia de vencimento
-              </button>
-            )}
-          </>
+          <FormularioCartao
+            key={cartao.id}
+            cartao={cartao}
+            aoSalvar={fechar}
+            aoExcluir={() => {
+              setEscolhaCartao(null)
+              fechar()
+            }}
+          />
         )}
       </Folha>
 
       <Folha aberta={folha === 'novoCartao'} titulo="Novo cartão de crédito" aoFechar={fechar}>
-        <NovoCartao
+        <FormularioCartao
           aoSalvar={(id) => {
             setEscolhaCartao(id)
             setMes(atual)
