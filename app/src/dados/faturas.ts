@@ -1,0 +1,119 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { somarMeses } from './datas'
+import { db, type Fatura, idDaFatura, type Lancamento, type ParcelaTerceiro } from './db'
+import { dividirParcelas } from './dinheiro'
+
+// A fatura de um cartão num mês junta as parcelas das suas compras no crédito e as parcelas das
+// compras de outras pessoas nesse cartão. Nada disso é gravado: sai das compras a cada leitura,
+// então apagar ou corrigir uma compra já muda a fatura. Só a situação (paga ou não) fica em `faturas`.
+
+export interface ItemFatura {
+  /** Chave estável na lista: a compra e o número da parcela. */
+  chave: string
+  lancamento: Lancamento
+  numero: number
+  total: number
+  valorCentavos: number
+  /** Só nas compras de outra pessoa. */
+  parcela?: ParcelaTerceiro
+}
+
+export interface ResumoFatura {
+  cartaoId: string
+  mes: string
+  /** Suas compras primeiro, as de outras pessoas depois; dentro de cada grupo, a compra mais recente primeiro. */
+  suas: ItemFatura[]
+  deOutros: ItemFatura[]
+  totalCentavos: number
+  suaParteCentavos: number
+  deOutrosCentavos: number
+  recebidoCentavos: number
+  situacao: Fatura | undefined
+}
+
+/** Mês da 1ª parcela de uma compra no cartão; compras antigas, sem o campo, vão para o mês seguinte. */
+export function primeiraFaturaDe(lancamento: Pick<Lancamento, 'primeiraParcela' | 'data'>): string {
+  return lancamento.primeiraParcela ?? somarMeses(lancamento.data.slice(0, 7), 1)
+}
+
+function ehCompraSuaNoCartao(lancamento: Lancamento): boolean {
+  return lancamento.tipo === 'despesa' && lancamento.forma === 'credito' && Boolean(lancamento.cartaoId)
+}
+
+function resumoVazio(cartaoId: string, mes: string): ResumoFatura {
+  return { cartaoId, mes, suas: [], deOutros: [], totalCentavos: 0, suaParteCentavos: 0, deOutrosCentavos: 0, recebidoCentavos: 0, situacao: undefined }
+}
+
+function maisRecentePrimeiro(a: ItemFatura, b: ItemFatura): number {
+  return b.lancamento.data.localeCompare(a.lancamento.data) || b.lancamento.criadoEm.localeCompare(a.lancamento.criadoEm)
+}
+
+/** Monta todas as faturas que têm alguma parcela ou situação gravada, por `idDaFatura`. */
+export function montarFaturas(lancamentos: Lancamento[], parcelas: ParcelaTerceiro[], situacoes: Fatura[]): Map<string, ResumoFatura> {
+  const faturas = new Map<string, ResumoFatura>()
+  const daFatura = (cartaoId: string, mes: string) => {
+    const id = idDaFatura(cartaoId, mes)
+    let resumo = faturas.get(id)
+    if (!resumo) faturas.set(id, (resumo = resumoVazio(cartaoId, mes)))
+    return resumo
+  }
+
+  const porId = new Map(lancamentos.map((lancamento) => [lancamento.id, lancamento]))
+  for (const lancamento of lancamentos) {
+    if (!ehCompraSuaNoCartao(lancamento)) continue
+    const primeira = primeiraFaturaDe(lancamento)
+    const total = Math.max(1, lancamento.parcelas)
+    dividirParcelas(lancamento.valorCentavos, total).forEach((valorCentavos, indice) => {
+      const resumo = daFatura(lancamento.cartaoId as string, somarMeses(primeira, indice))
+      resumo.suas.push({ chave: `${lancamento.id}:${indice + 1}`, lancamento, numero: indice + 1, total, valorCentavos })
+      resumo.suaParteCentavos += valorCentavos
+    })
+  }
+
+  for (const parcela of parcelas) {
+    const lancamento = porId.get(parcela.lancamentoId)
+    if (!lancamento) continue
+    const resumo = daFatura(parcela.cartaoId, parcela.mes)
+    resumo.deOutros.push({ chave: parcela.id, lancamento, numero: parcela.numero, total: parcela.total, valorCentavos: parcela.valorCentavos, parcela })
+    resumo.deOutrosCentavos += parcela.valorCentavos
+    if (parcela.recebida) resumo.recebidoCentavos += parcela.valorCentavos
+  }
+
+  for (const situacao of situacoes) {
+    const resumo = daFatura(situacao.cartaoId, situacao.mes)
+    resumo.situacao = situacao
+  }
+
+  for (const resumo of faturas.values()) {
+    resumo.totalCentavos = resumo.suaParteCentavos + resumo.deOutrosCentavos
+    resumo.suas.sort(maisRecentePrimeiro)
+    resumo.deOutros.sort(maisRecentePrimeiro)
+  }
+  return faturas
+}
+
+/** Todas as faturas, recalculadas quando qualquer compra, parcela ou situação muda. */
+export function useFaturas(): Map<string, ResumoFatura> | undefined {
+  return useLiveQuery(async () => {
+    const [lancamentos, parcelas, situacoes] = await Promise.all([
+      db.lancamentos.where('tipo').anyOf('despesa', 'terceiro').toArray(),
+      db.parcelas.toArray(),
+      db.faturas.toArray(),
+    ])
+    return montarFaturas(lancamentos, parcelas, situacoes)
+  }, [])
+}
+
+export function faturaDe(faturas: Map<string, ResumoFatura> | undefined, cartaoId: string, mes: string): ResumoFatura {
+  return faturas?.get(idDaFatura(cartaoId, mes)) ?? resumoVazio(cartaoId, mes)
+}
+
+export function estaPaga(resumo: ResumoFatura): boolean {
+  return resumo.situacao?.paga === 1
+}
+
+/** Quanto entrou na fatura depois de ela ser marcada como paga (compra lançada atrasada); 0 se nada. */
+export function lancadoDepoisDoPagamento(resumo: ResumoFatura): number {
+  const pago = resumo.situacao?.paga === 1 ? (resumo.situacao.valorPagoCentavos ?? null) : null
+  return pago === null ? 0 : resumo.totalCentavos - pago
+}

@@ -3,6 +3,7 @@ import { useConta } from './dados/conta'
 import { iniciarSincronizacao, pararSincronizacao } from './dados/sincronizacao'
 import { useCaminho } from './rotas'
 import Entrar from './telas/Entrar'
+import Faturas from './telas/Faturas'
 import Inicio from './telas/Inicio'
 import Lancamento from './telas/Lancamento'
 import Receber from './telas/Receber'
@@ -22,5 +23,6 @@ export default function App() {
   if (conta.fase === 'entrar') return <Entrar existeConta={conta.existeConta} motivo={conta.motivo} />
   if (caminho === '/lancar') return <Lancamento key={location.search} />
   if (caminho === '/receber') return <Receber />
+  if (caminho === '/faturas') return <Faturas />
   return <Inicio usuario={conta.usuario} />
 }

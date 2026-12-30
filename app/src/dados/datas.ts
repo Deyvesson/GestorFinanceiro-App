@@ -30,6 +30,14 @@ export function somarMeses(mes: string, quantidade: number): string {
   return `${Math.floor(total / 12)}-${doisDigitos((total % 12) + 1)}`
 }
 
+/**
+ * Data completa e plausível vinda de um campo de data. Enquanto a pessoa digita o ano, o navegador
+ * já entrega datas válidas como 0002-12-29; só a data inteira (desde 2000, até `ate`) conta.
+ */
+export function dataPlausivel(dia: string, ate = '9999-12-31'): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(dia) && dia >= '2000-01-01' && dia <= ate
+}
+
 /** "2027-01" → "jan/2027" */
 export function mesCurto(mes: string): string {
   const [ano, numero] = mes.split('-').map(Number)

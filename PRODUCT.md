@@ -56,6 +56,12 @@ Outros diferenciais oferecidos e **não** escolhidos como centro: previsibilidad
   - A pessoa paga parcela por parcela, e cada parcela é marcada como recebida individualmente. Pagamento adiantado ou de valor livre não foi pedido.
   - Essas compras **não** entram nos gastos do usuário, no orçamento nem nos relatórios de gastos. Aparecem só na fatura do cartão e no que cada pessoa deve.
   - O controle de dívidas vale só para compras no cartão de crédito; empréstimos por Pix, transferência ou em dinheiro estão fora.
+- **Faturas dos cartões (respostas do usuário em 30/12/2026):**
+  - o mês da fatura é escolhido a cada compra no crédito, ao lançar ("Fatura" ou "1ª fatura"; o padrão é o mês seguinte). Não há dia de fechamento nem de vencimento;
+  - o mês da fatura é o mês em que ela é paga;
+  - pagar a fatura é só marcar como paga, com o dia. O pagamento não vira lançamento e não conta de novo nos gastos;
+  - limite do cartão fica de fora por enquanto;
+  - os 4 últimos números do cartão são opcionais.
 - **Entrada de dados na primeira versão:** só lançamento manual; recorrências se repetem sozinhas. Importar extrato (CSV/OFX) e conexão bancária (Open Finance) estão fora da primeira versão.
 - **Um usuário, dados na nuvem:** os dados sincronizam entre os aparelhos dessa pessoa. Não há compartilhamento entre pessoas.
 - **Custo:** tudo cabe nos planos gratuitos (Static Web Apps Free e Cosmos DB free tier). Nenhum recurso pago entra sem decisão explícita do usuário.
@@ -66,11 +72,13 @@ Outros diferenciais oferecidos e **não** escolhidos como centro: previsibilidad
   - 5 senhas erradas seguidas bloqueiam a conta por 15 minutos;
   - a conta é criada uma única vez, com um código de uso único configurado na Azure;
   - sair do app apaga os dados daquele aparelho (eles continuam na nuvem);
+  - compras no crédito lançadas antes da escolha da fatura entram na fatura do mês seguinte ao da compra;
+  - se uma compra entra numa fatura já marcada como paga, a fatura mostra "Lançado depois de pagar" com a diferença;
   - Cosmos DB: database `gestorfinanceiro` com 400 RU/s compartilhados entre os containers, deixando 600 RU/s da camada gratuita para outro app.
 - **Em aberto:**
   - backup e exportação;
   - como dividir os centavos quando o total não divide exato pelas parcelas (ex.: R$ 1.000 em 3x);
-  - fechamento e vencimento de cada cartão: se o app calcula em que fatura cai uma compra própria e se a fatura vira automaticamente uma conta a pagar;
+  - se a fatura vira automaticamente uma conta a pagar (quando existir a tela de contas);
   - categorias iniciais;
   - nome definitivo do produto.
 

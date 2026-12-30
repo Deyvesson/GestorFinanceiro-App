@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, CloudCheck, CloudOff, Inbox, Plus, RefreshCw } from 'lucide-react'
+import { ChevronRight, CircleCheck, CloudCheck, CloudOff, Inbox, Plus, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import Avatar from '../componentes/Avatar'
 import FolhaConta from '../componentes/FolhaConta'
@@ -10,6 +10,7 @@ import type { Usuario } from '../dados/conta'
 import { diaLongo, mesAtual, nomeDoMes } from '../dados/datas'
 import { type Cartao, db, desfazerLancamento, type Lancamento, NOMES_FORMA, type Pessoa } from '../dados/db'
 import { formatarReais } from '../dados/dinheiro'
+import { estaPaga, useFaturas } from '../dados/faturas'
 import { useSincronizacao } from '../dados/sincronizacao'
 import { navegar } from '../rotas'
 
@@ -27,6 +28,7 @@ export default function Inicio({ usuario }: { usuario: Usuario }) {
   const ultimos = useLiveQuery(() => db.lancamentos.orderBy('criadoEm').reverse().limit(40).toArray(), [])
   const cartoes = useLiveQuery(() => db.cartoes.toArray(), [])
   const pessoas = useLiveQuery(() => db.pessoas.toArray(), [])
+  const faturas = useFaturas()
   const aviso = useAviso()
   const sincronizacao = useSincronizacao()
   const [contaAberta, setContaAberta] = useState(false)
@@ -38,6 +40,10 @@ export default function Inicio({ usuario }: { usuario: Usuario }) {
   }, [aviso])
 
   const aReceber = (parcelasDoMes ?? []).filter((parcela) => !parcela.recebida).reduce((total, parcela) => total + parcela.valorCentavos, 0)
+  // Faturas que vencem neste mês, de todos os cartões; o check aparece quando todas foram pagas.
+  const faturasDoMes = [...(faturas?.values() ?? [])].filter((resumo) => resumo.mes === mes && resumo.totalCentavos > 0)
+  const totalFaturas = faturasDoMes.reduce((total, resumo) => total + resumo.totalCentavos, 0)
+  const faturasPagas = faturasDoMes.length > 0 && faturasDoMes.every(estaPaga)
   const porCartao = new Map((cartoes ?? []).map((cartao) => [cartao.id, cartao]))
   const porPessoa = new Map((pessoas ?? []).map((pessoa) => [pessoa.id, pessoa]))
 
@@ -74,6 +80,14 @@ export default function Inicio({ usuario }: { usuario: Usuario }) {
           <span className="linha-rotulo">Receitas</span>
           <span className="linha-valor num">{formatarReais(somar(doMes, 'receita'))}</span>
         </div>
+        <button type="button" className="linha" onClick={() => navegar('/faturas', { estado: { doInicio: true } })}>
+          <span className="linha-rotulo">Faturas deste mês</span>
+          <span className="linha-valor num">
+            {faturasPagas && <CircleCheck className="icone-paga" size={17} strokeWidth={2.4} aria-label="pagas" />}
+            {formatarReais(totalFaturas)}
+            <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
+          </span>
+        </button>
         <button type="button" className="linha" onClick={() => navegar('/receber', { estado: { doInicio: true } })}>
           <span className="linha-rotulo">Parcelas a receber neste mês</span>
           <span className="linha-valor num">

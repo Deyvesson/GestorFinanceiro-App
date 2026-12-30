@@ -224,6 +224,10 @@ label.linha:focus-within {
   color: var(--tinta-3);
 }
 
+.linha-valor .icone-paga {
+  color: var(--roxo);
+}
+
 .linha-campo {
   flex: 1;
   min-width: 0;
@@ -676,6 +680,11 @@ label.linha:focus-within {
   margin: 0;
 }
 
+.campo-opcional {
+  color: var(--tinta-2);
+  font-weight: 400;
+}
+
 /* ---------- Início ---------- */
 
 .inicio {
@@ -815,7 +824,8 @@ label.linha:focus-within {
   font-weight: 600;
 }
 
-.inicio-base {
+.inicio-base,
+.tela-base {
   position: fixed;
   left: 0;
   right: 0;
@@ -826,7 +836,8 @@ label.linha:focus-within {
   background: linear-gradient(to top, var(--fundo) 65%, rgb(242 242 247 / 0));
 }
 
-.botao-lancar {
+.botao-lancar,
+.botao-flutuante {
   box-shadow: 0 6px 20px rgb(108 43 217 / 0.3);
 }
 
@@ -964,6 +975,180 @@ label.linha:focus-within {
 .marcar[aria-pressed='true']::before {
   border-color: var(--roxo);
   background: var(--roxo);
+}
+
+/* ---------- Fatura ---------- */
+
+.tela-com-base {
+  padding-bottom: calc(120px + env(safe-area-inset-bottom));
+}
+
+.tela-topo-acao {
+  margin-left: auto;
+}
+
+/* No fundo cinza o trilho do segmentado é o fio; a pílula escolhida continua branca. */
+.segmentado-cartoes {
+  margin-top: 16px;
+  background: var(--fio);
+}
+
+.segmentado-rolagem {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.segmentado-rolagem button {
+  flex: none;
+  padding: 9px 16px;
+}
+
+/* Com um cartão só não há segmentado: o nome fica sob o título, alinhado ao texto dele. */
+.fatura-cartao {
+  margin: 2px 16px 0 68px;
+  color: var(--tinta-2);
+  font-size: 15px;
+}
+
+.fatura-passo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 16px 0;
+}
+
+.fatura-passo h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.botao-passo {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--fio);
+  border-radius: 50%;
+  background: var(--folha);
+  color: var(--tinta);
+}
+
+.botao-passo:active:not(:disabled) {
+  background: var(--fundo);
+}
+
+.botao-passo:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: var(--tinta-3);
+  cursor: default;
+}
+
+.fatura-total {
+  margin-top: 14px;
+  text-align: center;
+}
+
+.fatura-valor {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.fatura-moeda {
+  margin-top: 7px;
+  color: var(--tinta-2);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.fatura-situacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--tinta-2);
+  font-size: 14px;
+}
+
+.resumo-fatura {
+  margin-top: 18px;
+}
+
+.linha-forte {
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.vazio-acao {
+  width: auto;
+  margin-top: 16px;
+  padding: 0 24px;
+}
+
+/* Fatura paga: a situação ocupa o lugar do botão, e desfazer fica como ação discreta ao lado. */
+.fatura-pagamento {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 5px 0 18px;
+  border: 1px solid var(--fio);
+  border-radius: 999px;
+  background: var(--folha);
+  box-shadow: 0 4px 14px rgb(17 24 39 / 0.08);
+  animation: subir 260ms var(--sair);
+}
+
+.fatura-pagamento-texto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.fatura-pagamento-texto svg {
+  flex: none;
+  color: var(--roxo);
+}
+
+.botao-texto {
+  height: 44px;
+  flex: none;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--roxo);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.botao-texto:active {
+  background: var(--roxo-claro);
+}
+
+@media (hover: hover) {
+  .botao-texto:hover {
+    background: var(--roxo-claro);
+  }
+}
+
+.folha-texto-topo {
+  margin: 0 2px 14px;
 }
 
 /* ---------- Entrar ---------- */

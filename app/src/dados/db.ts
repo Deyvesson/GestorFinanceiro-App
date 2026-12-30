@@ -24,7 +24,10 @@ export interface Lancamento {
   cartaoId: string | null
   parcelas: number
   pessoaId: string | null
-  /** Mês da fatura da 1ª parcela, "AAAA-MM"; só na compra de outra pessoa. */
+  /**
+   * Mês da fatura da 1ª parcela, "AAAA-MM", em compras no cartão (suas ou de outra pessoa).
+   * Compras no crédito anteriores a esse campo não o têm: valem a partir do mês seguinte à compra.
+   */
   primeiraParcela: string | null
   criadoEm: string
   /** Última alteração neste aparelho ou no servidor; decide quem vence na sincronização. */
@@ -52,7 +55,7 @@ export interface ParcelaTerceiro {
 export interface Cartao {
   id: string
   apelido: string
-  /** Últimos quatro dígitos. */
+  /** Últimos quatro dígitos; vazio quando o usuário não informou. */
   final: string
   criadoEm: string
   atualizadoEm: string
@@ -63,6 +66,23 @@ export interface Pessoa {
   id: string
   nome: string
   criadaEm: string
+  atualizadoEm: string
+  sincronizado: 0 | 1
+}
+
+/**
+ * Situação da fatura de um cartão num mês (o mês em que ela é paga). O total não fica guardado:
+ * vem das compras. O id é fixo por cartão e mês, para dois aparelhos marcarem a mesma fatura.
+ */
+export interface Fatura {
+  id: string
+  cartaoId: string
+  mes: string
+  paga: 0 | 1
+  /** Dia do pagamento, "AAAA-MM-DD". */
+  pagaEm: string | null
+  /** Total da fatura no momento em que foi marcada como paga. */
+  valorPagoCentavos: number | null
   atualizadoEm: string
   sincronizado: 0 | 1
 }
@@ -87,7 +107,7 @@ export interface Meta {
 }
 
 /** Tabelas que vão para a nuvem; preferências e meta ficam só no aparelho. */
-export const COLECOES = ['lancamentos', 'parcelas', 'cartoes', 'pessoas'] as const
+export const COLECOES = ['lancamentos', 'parcelas', 'cartoes', 'pessoas', 'faturas'] as const
 export type Colecao = (typeof COLECOES)[number]
 
 export const db = new Dexie('gestorfinanceiro') as Dexie & {
@@ -95,6 +115,7 @@ export const db = new Dexie('gestorfinanceiro') as Dexie & {
   parcelas: EntityTable<ParcelaTerceiro, 'id'>
   cartoes: EntityTable<Cartao, 'id'>
   pessoas: EntityTable<Pessoa, 'id'>
+  faturas: EntityTable<Fatura, 'id'>
   preferencias: EntityTable<Preferencia, 'chave'>
   exclusoes: EntityTable<Exclusao, 'chave'>
   meta: EntityTable<Meta, 'chave'>
@@ -140,6 +161,18 @@ db.version(2)
     })
   })
 
+// v3: faturas. Compras e parcelas ganham índice por cartão. O cursor volta a zero para trazer de
+// novo tudo da nuvem: um app ainda na v2 ignorava faturas vindas de outro aparelho.
+db.version(3)
+  .stores({
+    lancamentos: 'id, data, criadoEm, tipo, cartaoId, sincronizado',
+    parcelas: 'id, lancamentoId, pessoaId, cartaoId, mes, recebida, sincronizado',
+    faturas: 'id, cartaoId, mes, sincronizado',
+  })
+  .upgrade(async (tx) => {
+    await tx.table('meta').delete('cursor')
+  })
+
 /** Avisa a sincronização de que algo mudou no aparelho (ela espera um pouco e envia). */
 export const mudancasLocais = new EventTarget()
 function avisarMudanca() {
@@ -148,7 +181,10 @@ function avisarMudanca() {
 
 export type NovoLancamento = Omit<Lancamento, 'id' | 'criadoEm' | 'atualizadoEm' | 'sincronizado'>
 
-/** Grava o lançamento (e as parcelas, se for de outra pessoa) e lembra as escolhas para o próximo. */
+/**
+ * Grava o lançamento (e as parcelas, se for de outra pessoa) e lembra as escolhas para o próximo.
+ * As parcelas das suas compras no crédito não viram registros: a fatura as calcula da compra.
+ */
 export async function salvarLancamento(novo: NovoLancamento): Promise<string> {
   const id = crypto.randomUUID()
   const criadoEm = new Date().toISOString()
@@ -215,10 +251,29 @@ export async function marcarParcela(id: string, recebida: boolean): Promise<void
   avisarMudanca()
 }
 
-export async function adicionarCartao(apelido: string, final: string): Promise<string> {
+export function idDaFatura(cartaoId: string, mes: string): string {
+  return `${cartaoId}-${mes}`
+}
+
+/** Marca a fatura como paga no dia informado, guardando o total daquele momento; `null` desmarca. */
+export async function marcarFatura(cartaoId: string, mes: string, paga: { dia: string; valorCentavos: number } | null): Promise<void> {
+  await db.faturas.put({
+    id: idDaFatura(cartaoId, mes),
+    cartaoId,
+    mes,
+    paga: paga ? 1 : 0,
+    pagaEm: paga?.dia ?? null,
+    valorPagoCentavos: paga?.valorCentavos ?? null,
+    atualizadoEm: new Date().toISOString(),
+    sincronizado: 0,
+  })
+  avisarMudanca()
+}
+
+export async function adicionarCartao(apelido: string, final = ''): Promise<string> {
   const id = crypto.randomUUID()
   const agora = new Date().toISOString()
-  await db.cartoes.add({ id, apelido: apelido.trim(), final, criadoEm: agora, atualizadoEm: agora, sincronizado: 0 })
+  await db.cartoes.add({ id, apelido: apelido.trim(), final: final.trim(), criadoEm: agora, atualizadoEm: agora, sincronizado: 0 })
   avisarMudanca()
   return id
 }
@@ -247,7 +302,7 @@ export async function pedirArmazenamentoPersistente(): Promise<boolean> {
 }
 
 export function nomeDoCartao(cartao: Pick<Cartao, 'apelido' | 'final'>): string {
-  return `${cartao.apelido} ••${cartao.final}`
+  return cartao.final ? `${cartao.apelido} ••${cartao.final}` : cartao.apelido
 }
 
 export const NOMES_FORMA: Record<FormaPagamento, string> = {

@@ -38,6 +38,7 @@ Depois de criada a conta, o código não serve mais para nada.
 
 - **Login:** usuário e senha do próprio app. A senha é guardada só como hash scrypt; a sessão é um cookie HttpOnly/Secure/SameSite=Strict de 30 dias, renovado no uso, e o banco guarda só o SHA-256 do token. Toda chamada de dados confere a sessão. Cinco senhas erradas seguidas bloqueiam a conta por 15 minutos.
 - **Offline primeiro:** tudo é salvo no aparelho na hora. A sincronização envia o que mudou e recebe o que mudou em outros aparelhos: ao abrir, ao voltar a internet, ao voltar ao app, 1,5 s depois de cada mudança e a cada 5 minutos. Em conflito vence a alteração mais recente.
+- **Faturas** não guardam total: ele sai das compras a cada leitura. Só a situação (paga, o dia e o valor naquele momento) vai para a coleção `faturas`, com id fixo por cartão e mês. A API e o app precisam ir juntos para produção, porque a API antiga recusa a coleção `faturas`.
 - **Sair** apaga os dados do aparelho (continuam na nuvem); se houver algo ainda não enviado, o app avisa antes.
 
 ## Rodar localmente
@@ -68,17 +69,19 @@ az staticwebapp secrets list -n gestorfinanceiro-swa -g rg-gestorfinanceiro --qu
 ## O que já funciona
 
 - **Entrar / criar conta** e **Conta** (no ícone de nuvem do Início): situação da sincronização, sincronizar agora, trocar senha e sair.
-- **Início:** gastos e receitas do mês, parcelas a receber no mês, últimos lançamentos por dia e o botão Lançar.
+- **Início:** gastos e receitas do mês, faturas do mês, parcelas a receber no mês, últimos lançamentos por dia e o botão Lançar.
 - **Lançamento rápido** (`/lancar`):
   - despesa, receita ou compra de outra pessoa no seu cartão;
   - teclado próprio, com suporte ao teclado físico no computador: números, vírgula, apagar, Enter salva e Esc fecha;
   - categoria e pagamento já vêm com o último usado;
-  - cartões e pessoas são cadastrados na hora.
+  - no crédito, você escolhe em que fatura a compra cai ("Fatura" ou "1ª fatura");
+  - cartões e pessoas são cadastrados na hora; os 4 últimos números do cartão são opcionais.
 - **Compra de outra pessoa:** gera uma parcela por mês a partir do mês da 1ª parcela, fora dos seus gastos.
 - **A receber** (`/receber`, tocando em "Parcelas a receber"): atrasadas e um bloco por mês, filtro por pessoa, e cada parcela é marcada como recebida com um toque.
+- **Fatura** (`/faturas`, tocando em "Faturas deste mês"): um cartão e um mês por vez, com o total, sua parte, o que é de outras pessoas e as compras de cada lado. Dá para marcar a parcela de alguém como recebida, marcar a fatura como paga (com o dia) e desmarcar, e cadastrar cartão no "+".
 - **Desfazer:** depois de salvar, o aviso tem um botão Desfazer.
 
-Ainda não existem: telas de cartões e faturas, contas a pagar e a receber, orçamento e metas, relatórios, backup e exportação.
+Ainda não existem: editar ou apagar cartões, contas a pagar e a receber, orçamento e metas, relatórios, backup e exportação.
 
 ## Suposições a confirmar
 

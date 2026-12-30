@@ -9,7 +9,7 @@ import { cookieApagado, lerSessao } from "../lib/sessao";
 // (pelo atualizadoEm do aparelho) e devolve tudo o que mudou no servidor depois do cursor.
 // Cada registro guarda uma `versao` (ms do servidor, crescente) que serve de cursor.
 
-export const COLECOES = ["lancamentos", "parcelas", "cartoes", "pessoas"] as const;
+export const COLECOES = ["lancamentos", "parcelas", "cartoes", "pessoas", "faturas"] as const;
 type Colecao = (typeof COLECOES)[number];
 
 const MAX_MUDANCAS = 100;

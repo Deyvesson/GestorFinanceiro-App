@@ -1,15 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Banknote, CalendarDays, Check, ChevronRight, CreditCard, Landmark, LayoutGrid, Plus, QrCode, UserPlus, X } from 'lucide-react'
-import { type FormEvent, type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { Banknote, CalendarDays, CreditCard, Landmark, LayoutGrid, Plus, QrCode, UserPlus, X } from 'lucide-react'
+import { type FormEvent, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import Avatar from '../componentes/Avatar'
+import CampoData from '../componentes/CampoData'
 import Folha from '../componentes/Folha'
 import IconeCategoria from '../componentes/IconeCategoria'
+import NovoCartao from '../componentes/NovoCartao'
+import { Linha, Opcao } from '../componentes/Opcoes'
 import Teclado from '../componentes/Teclado'
 import { mostrarAviso } from '../dados/aviso'
 import { categoriaPorId, categoriasDo } from '../dados/categorias'
 import { diaCurto, hoje, mesAtual, mesCurto, mesLongo, ontem, somarMeses } from '../dados/datas'
 import {
-  adicionarCartao,
   adicionarPessoa,
   db,
   type FormaPagamento,
@@ -133,6 +135,8 @@ export default function Lancamento() {
   const usaCartao = tipo === 'terceiro' || (tipo === 'despesa' && forma === 'credito')
   const usaParcelas = usaCartao
   const quantidadeParcelas = usaParcelas ? parcelas : 1
+  // Na compra de outra pessoa o que importa é a parcela dela; na sua, em que fatura a compra cai.
+  const rotuloMes = tipo === 'terceiro' ? '1ª parcela' : quantidadeParcelas > 1 ? '1ª fatura' : 'Fatura'
 
   let falta: 'valor' | 'pessoa' | 'cartao' | null = null
   if (centavos === 0) falta = 'valor'
@@ -182,7 +186,7 @@ export default function Lancamento() {
         cartaoId: usaCartao ? cartaoId : null,
         parcelas: quantidadeParcelas,
         pessoaId: tipo === 'terceiro' ? pessoaId : null,
-        primeiraParcela: tipo === 'terceiro' ? primeiraParcela : null,
+        primeiraParcela: usaCartao ? primeiraParcela : null,
       })
       const valor = formatarReais(centavos)
       mostrarAviso({
@@ -345,8 +349,8 @@ export default function Lancamento() {
               {quantidadeParcelas === 1 ? 'À vista' : centavos > 0 ? descreverParcelas(centavos, quantidadeParcelas) : `${quantidadeParcelas}x`}
             </Linha>
           )}
-          {tipo === 'terceiro' && (
-            <Linha rotulo="1ª parcela" aoTocar={() => setFolha('mes')}>
+          {usaCartao && (
+            <Linha rotulo={rotuloMes} aoTocar={() => setFolha('mes')}>
               {mesCurto(primeiraParcela)}
             </Linha>
           )}
@@ -400,7 +404,7 @@ export default function Lancamento() {
           ))}
           <label className="opcao opcao-campo">
             <span>Outra data</span>
-            <input type="date" value={data} onChange={(evento) => evento.target.value && (setData(evento.target.value), fechar())} />
+            <CampoData inicial={data} aoEscolher={(dia) => (setData(dia), fechar())} />
           </label>
         </div>
       </Folha>
@@ -488,7 +492,7 @@ export default function Lancamento() {
         </div>
       </Folha>
 
-      <Folha aberta={folha === 'mes'} titulo="Mês da 1ª parcela" aoFechar={fechar}>
+      <Folha aberta={folha === 'mes'} titulo={tipo === 'terceiro' ? 'Mês da 1ª parcela' : `Mês da ${rotuloMes.toLowerCase()}`} aoFechar={fechar}>
         <div className="opcoes">
           {Array.from({ length: 13 }, (_, indice) => somarMeses(mesAtual(), indice)).map((mes) => (
             <Opcao
@@ -525,90 +529,6 @@ export default function Lancamento() {
         />
       </Folha>
     </main>
-  )
-}
-
-function Linha({ rotulo, aoTocar, children }: { rotulo: string; aoTocar: () => void; children: ReactNode }) {
-  return (
-    <button type="button" className="linha" onClick={aoTocar}>
-      <span className="linha-rotulo">{rotulo}</span>
-      <span className="linha-valor">
-        {children}
-        <ChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
-      </span>
-    </button>
-  )
-}
-
-function Opcao({
-  marcada = false,
-  acao = false,
-  icone,
-  detalhe,
-  aoTocar,
-  children,
-}: {
-  marcada?: boolean
-  acao?: boolean
-  icone?: ReactNode
-  detalhe?: string
-  aoTocar: () => void
-  children: ReactNode
-}) {
-  return (
-    <button type="button" className={`opcao${acao ? ' opcao-acao' : ''}`} aria-pressed={acao ? undefined : marcada} onClick={aoTocar}>
-      {icone && (
-        <span className="opcao-icone" aria-hidden="true">
-          {icone}
-        </span>
-      )}
-      <span className="opcao-texto">
-        <span>{children}</span>
-        {detalhe && <span className="opcao-detalhe num">{detalhe}</span>}
-      </span>
-      {marcada && <Check className="opcao-marca" size={20} strokeWidth={2.6} aria-hidden="true" />}
-    </button>
-  )
-}
-
-function NovoCartao({ aoSalvar }: { aoSalvar: (id: string) => void }) {
-  const [apelido, setApelido] = useState('')
-  const [final, setFinal] = useState('')
-  const [erro, setErro] = useState<string | null>(null)
-
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault()
-    if (!apelido.trim()) return setErro('Dê um nome ao cartão para reconhecê-lo na lista.')
-    if (!/^\d{4}$/.test(final)) return setErro('Digite os 4 últimos números do cartão.')
-    aoSalvar(await adicionarCartao(apelido, final))
-  }
-
-  return (
-    <form className="formulario" onSubmit={enviar} noValidate>
-      <label className="campo">
-        <span>Nome do cartão</span>
-        <input value={apelido} onChange={(evento) => setApelido(evento.target.value)} placeholder="Ex.: Cartão da casa" maxLength={30} autoFocus />
-      </label>
-      <label className="campo">
-        <span>4 últimos números</span>
-        <input
-          className="num"
-          value={final}
-          onChange={(evento) => setFinal(evento.target.value.replace(/\D/g, '').slice(0, 4))}
-          inputMode="numeric"
-          placeholder="0000"
-          autoComplete="off"
-        />
-      </label>
-      {erro && (
-        <p className="erro" role="alert">
-          {erro}
-        </p>
-      )}
-      <button type="submit" className="botao-principal">
-        Salvar cartão
-      </button>
-    </form>
   )
 }
 
