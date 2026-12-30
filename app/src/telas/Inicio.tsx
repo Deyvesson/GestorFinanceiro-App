@@ -11,7 +11,7 @@ import { diaLongo, hoje, mesAtual, nomeDoMes } from '../dados/datas'
 import { type Cartao, db, desfazerLancamento, type Lancamento, NOMES_FORMA, type Pessoa } from '../dados/db'
 import { formatarReais } from '../dados/dinheiro'
 import { montarContasDoMes, useDadosDasContas } from '../dados/contas'
-import { estaPaga, useFaturas } from '../dados/faturas'
+import { estaPaga, proximaFaturaAPagar, useFaturas } from '../dados/faturas'
 import { useSincronizacao } from '../dados/sincronizacao'
 import { navegar } from '../rotas'
 
@@ -48,6 +48,9 @@ export default function Inicio({ usuario }: { usuario: Usuario }) {
   const faturasDoMes = [...(faturas?.values() ?? [])].filter((resumo) => resumo.mes === mes && resumo.totalCentavos > 0)
   const totalFaturas = faturasDoMes.reduce((total, resumo) => total + resumo.totalCentavos, 0)
   const faturasPagas = faturasDoMes.length > 0 && faturasDoMes.every(estaPaga)
+  // Abre direto na fatura que vence primeiro e ainda não foi paga; com todas pagas, no último cartão usado.
+  const proxima = faturas && cartoes ? proximaFaturaAPagar(faturas, cartoes, mes) : null
+  const abrirFaturas = proxima ? `/faturas?cartao=${proxima.cartaoId}&mes=${proxima.mes}` : '/faturas'
   const porCartao = new Map((cartoes ?? []).map((cartao) => [cartao.id, cartao]))
   const porPessoa = new Map((pessoas ?? []).map((pessoa) => [pessoa.id, pessoa]))
 
@@ -91,7 +94,7 @@ export default function Inicio({ usuario }: { usuario: Usuario }) {
             <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
           </span>
         </button>
-        <button type="button" className="linha" onClick={() => navegar('/faturas', { estado: { doInicio: true } })}>
+        <button type="button" className="linha" onClick={() => navegar(abrirFaturas, { estado: { doInicio: true } })}>
           <span className="linha-rotulo">Faturas deste mês</span>
           <span className="linha-valor num">
             {faturasPagas && <CircleCheck className="icone-paga" size={17} strokeWidth={2.4} aria-label="pagas" />}

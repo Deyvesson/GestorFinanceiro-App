@@ -12,7 +12,7 @@ import { vencimentoNoMes } from '../dados/contas'
 import { diaCurto, hoje, mesAtual, mesLongo, ontem, somarMeses } from '../dados/datas'
 import { db, marcarFatura, marcarParcela, nomeDoCartao } from '../dados/db'
 import { formatarCentavos, formatarReais } from '../dados/dinheiro'
-import { estaPaga, faturaDe, type ItemFatura, lancadoDepoisDoPagamento, type ResumoFatura, useFaturas } from '../dados/faturas'
+import { estaPaga, faturaDe, type ItemFatura, lancadoDepoisDoPagamento, ordenarPorVencimento, type ResumoFatura, useFaturas } from '../dados/faturas'
 import { voltarAoInicio } from '../rotas'
 
 type FolhaAberta = null | 'pagar' | 'novoCartao' | 'editarCartao'
@@ -76,7 +76,8 @@ function agruparPorPessoa(itens: ItemFatura[], nomeDe: (pessoaId: string) => str
  */
 export default function Faturas() {
   const atual = mesAtual()
-  const cartoes = useLiveQuery(() => db.cartoes.orderBy('apelido').toArray(), [])
+  // Da esquerda para a direita, na ordem em que as faturas vencem.
+  const cartoes = useLiveQuery(async () => ordenarPorVencimento(await db.cartoes.toArray()), [])
   const pessoas = useLiveQuery(() => db.pessoas.toArray(), [])
   const ultimoCartao = useLiveQuery(async () => (await db.preferencias.get('cartao'))?.valor ?? null, [])
   const faturas = useFaturas()

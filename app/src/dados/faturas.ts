@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { mesAtual, somarMeses } from './datas'
-import { compraDaCobranca, type Conta, db, type Fatura, idDaFatura, type Lancamento, type ParcelaTerceiro } from './db'
+import { type Cartao, compraDaCobranca, type Conta, db, type Fatura, idDaFatura, type Lancamento, type ParcelaTerceiro } from './db'
 import { dividirParcelas } from './dinheiro'
 
 // A fatura de um cartão num mês junta as parcelas das suas compras no crédito e as parcelas das
@@ -128,6 +128,22 @@ export function faturaDe(faturas: Map<string, ResumoFatura> | undefined, cartaoI
 
 export function estaPaga(resumo: ResumoFatura): boolean {
   return resumo.situacao?.paga === 1
+}
+
+/** Cartões na ordem em que as faturas vencem no mês: pelo dia de vencimento; os sem dia vão para o fim. */
+export function ordenarPorVencimento<T extends Pick<Cartao, 'apelido' | 'diaVencimento'>>(cartoes: T[]): T[] {
+  return [...cartoes].sort((a, b) => (a.diaVencimento ?? 32) - (b.diaVencimento ?? 32) || a.apelido.localeCompare(b.apelido, 'pt-BR'))
+}
+
+/**
+ * A fatura que vence primeiro e ainda não foi paga, deste mês em diante: a do mês atual atrasada vem
+ * antes da que vence amanhã. Null quando todas com valor estão pagas.
+ */
+export function proximaFaturaAPagar(faturas: Map<string, ResumoFatura>, cartoes: Cartao[], atual: string): ResumoFatura | null {
+  const posicao = new Map(ordenarPorVencimento(cartoes).map((cartao, indice) => [cartao.id, indice]))
+  const abertas = [...faturas.values()].filter((resumo) => resumo.mes >= atual && resumo.totalCentavos > 0 && !estaPaga(resumo) && posicao.has(resumo.cartaoId))
+  abertas.sort((a, b) => a.mes.localeCompare(b.mes) || (posicao.get(a.cartaoId) ?? 0) - (posicao.get(b.cartaoId) ?? 0))
+  return abertas[0] ?? null
 }
 
 /** Quanto entrou na fatura depois de ela ser marcada como paga (compra lançada atrasada); 0 se nada. */
