@@ -1,11 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { somarMeses } from './datas'
-import { db, type Fatura, idDaFatura, type Lancamento, type ParcelaTerceiro } from './db'
+import { mesAtual, somarMeses } from './datas'
+import { compraDaCobranca, type Conta, db, type Fatura, idDaFatura, type Lancamento, type ParcelaTerceiro } from './db'
 import { dividirParcelas } from './dinheiro'
 
 // A fatura de um cartão num mês junta as parcelas das suas compras no crédito e as parcelas das
 // compras de outras pessoas nesse cartão. Nada disso é gravado: sai das compras a cada leitura,
 // então apagar ou corrigir uma compra já muda a fatura. Só a situação (paga ou não) fica em `faturas`.
+// As cobranças mensais no cartão (academia, streaming) entram como compras quando o dia chega; os
+// meses seguintes aparecem como previstos.
 
 export interface ItemFatura {
   /** Chave estável na lista: a compra e o número da parcela. */
@@ -16,6 +18,8 @@ export interface ItemFatura {
   valorCentavos: number
   /** Só nas compras de outra pessoa. */
   parcela?: ParcelaTerceiro
+  /** Cobrança mensal no cartão de um mês que ainda não chegou: entra no total, mas ainda não é compra. */
+  prevista?: boolean
 }
 
 export interface ResumoFatura {
@@ -49,7 +53,7 @@ function maisRecentePrimeiro(a: ItemFatura, b: ItemFatura): number {
 }
 
 /** Monta todas as faturas que têm alguma parcela ou situação gravada, por `idDaFatura`. */
-export function montarFaturas(lancamentos: Lancamento[], parcelas: ParcelaTerceiro[], situacoes: Fatura[]): Map<string, ResumoFatura> {
+export function montarFaturas(lancamentos: Lancamento[], parcelas: ParcelaTerceiro[], situacoes: Fatura[], contas: Conta[] = []): Map<string, ResumoFatura> {
   const faturas = new Map<string, ResumoFatura>()
   const daFatura = (cartaoId: string, mes: string) => {
     const id = idDaFatura(cartaoId, mes)
@@ -68,6 +72,19 @@ export function montarFaturas(lancamentos: Lancamento[], parcelas: ParcelaTercei
       resumo.suas.push({ chave: `${lancamento.id}:${indice + 1}`, lancamento, numero: indice + 1, total, valorCentavos })
       resumo.suaParteCentavos += valorCentavos
     })
+  }
+
+  // Cobranças mensais no cartão ainda não lançadas: previstas nas faturas até um ano à frente.
+  const ateFatura = somarMeses(mesAtual(), 12)
+  for (const conta of contas) {
+    if (!conta.cartaoId) continue
+    const depois = conta.faturaDepois ?? 0
+    for (let mes = conta.ultimaGerada ? somarMeses(conta.ultimaGerada, 1) : conta.inicio; somarMeses(mes, depois) <= ateFatura; mes = somarMeses(mes, 1)) {
+      const lancamento = compraDaCobranca(conta, mes, '')
+      const resumo = daFatura(conta.cartaoId, somarMeses(mes, depois))
+      resumo.suas.push({ chave: lancamento.id, lancamento, numero: 1, total: 1, valorCentavos: lancamento.valorCentavos, prevista: true })
+      resumo.suaParteCentavos += lancamento.valorCentavos
+    }
   }
 
   for (const parcela of parcelas) {
@@ -92,15 +109,16 @@ export function montarFaturas(lancamentos: Lancamento[], parcelas: ParcelaTercei
   return faturas
 }
 
-/** Todas as faturas, recalculadas quando qualquer compra, parcela ou situação muda. */
+/** Todas as faturas, recalculadas quando qualquer compra, parcela, situação ou cobrança no cartão muda. */
 export function useFaturas(): Map<string, ResumoFatura> | undefined {
   return useLiveQuery(async () => {
-    const [lancamentos, parcelas, situacoes] = await Promise.all([
+    const [lancamentos, parcelas, situacoes, contas] = await Promise.all([
       db.lancamentos.where('tipo').anyOf('despesa', 'terceiro').toArray(),
       db.parcelas.toArray(),
       db.faturas.toArray(),
+      db.contas.toArray(),
     ])
-    return montarFaturas(lancamentos, parcelas, situacoes)
+    return montarFaturas(lancamentos, parcelas, situacoes, contas)
   }, [])
 }
 

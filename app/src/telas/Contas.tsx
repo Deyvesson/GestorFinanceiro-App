@@ -6,8 +6,8 @@ import Folha from '../componentes/Folha'
 import IconeCategoria from '../componentes/IconeCategoria'
 import { Linha, Opcao } from '../componentes/Opcoes'
 import { categoriasDo } from '../dados/categorias'
-import { contaAparece, type ItemConta, montarContasDoMes, useDadosDasContas, valorDaConta, vencimentoNoMes } from '../dados/contas'
-import { dataPlausivel, hoje, mesAtual, mesLongo, ontem, somarMeses } from '../dados/datas'
+import { cobrancasNoCartaoDoMes, contaAparece, type ItemConta, montarContasDoMes, useDadosDasContas, valorDaConta, vencimentoNoMes } from '../dados/contas'
+import { dataPlausivel, diaLongo, hoje, mesAtual, mesLongo, nomeDoMes, ontem, somarMeses } from '../dados/datas'
 import { type Conta, db, desmarcarConta, excluirConta, type FormaPagamento, marcarFatura, NOMES_FORMA, pagarConta, salvarConta } from '../dados/db'
 import { centavosDoTexto, formatarCentavos, formatarReais } from '../dados/dinheiro'
 import { navegar, voltarAoInicio } from '../rotas'
@@ -83,6 +83,7 @@ export default function Contas() {
   const anteriores = doMes?.anteriores ?? []
   const totalAnteriores = anteriores.reduce((soma, item) => soma + item.valorCentavos, 0)
   const temResumo = doMes && (doMes.totalCentavos > 0 || anteriores.length > 0)
+  const cobrancas = dados ? cobrancasNoCartaoDoMes(mes, dados) : []
 
   function abrir(item: ItemConta) {
     if (item.conta) setFolha({ tipo: 'conta', conta: item.conta })
@@ -201,6 +202,19 @@ export default function Contas() {
                 <span className="linha-rotulo">Total do mês</span>
                 <span className="linha-valor num linha-forte">{formatarReais(doMes.totalCentavos)}</span>
               </div>
+              {/* Com compras de outras pessoas nas faturas, o total se divide como na tela Fatura. */}
+              {doMes.deOutrosCentavos > 0 && (
+                <>
+                  <div className="linha">
+                    <span className="linha-rotulo">Sua parte</span>
+                    <span className="linha-valor num">{formatarReais(doMes.suaParteCentavos)}</span>
+                  </div>
+                  <div className="linha">
+                    <span className="linha-rotulo">Outras pessoas</span>
+                    <span className="linha-valor num">{formatarReais(doMes.deOutrosCentavos)}</span>
+                  </div>
+                </>
+              )}
               <div className="linha">
                 <span className="linha-rotulo">Já pago</span>
                 <span className="linha-valor num">{formatarReais(doMes.pagoCentavos)}</span>
@@ -247,6 +261,34 @@ export default function Contas() {
                 <span className="num">{formatarReais(doMes.pagoCentavos)}</span>
               </h2>
               {lista(doMes.pagas)}
+            </section>
+          )}
+
+          {cobrancas.length > 0 && (
+            <section className="dia" aria-labelledby="titulo-no-cartao">
+              <h2 id="titulo-no-cartao" className="mes-titulo">
+                <span>Cobradas no cartão</span>
+              </h2>
+              <p className="lista-nota">Entram sozinhas na fatura de cada mês, então já estão no total acima.</p>
+              <ul className="grupo">
+                {cobrancas.map((conta) => {
+                  const cartao = dados?.cartoes.find((item) => item.id === conta.cartaoId)
+                  return (
+                    <li key={conta.id} className="item conta conta-no-cartao">
+                      <button type="button" className="conta-abrir" onClick={() => setFolha({ tipo: 'conta', conta })}>
+                        <IconeCategoria id={conta.categoriaId} />
+                        <span className="item-texto">
+                          <span className="item-titulo">{conta.nome}</span>
+                          <span className="item-detalhe">
+                            {cartao?.apelido} · todo dia {conta.dia}
+                          </span>
+                        </span>
+                        <span className="item-valor num">{formatarReais(conta.valorCentavos)}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
             </section>
           )}
         </>
@@ -419,30 +461,67 @@ function PagarConta({ item, aoPagar }: { item: ItemConta; aoPagar: () => void })
 /**
  * Cadastro e edição de conta. Editar muda os meses ainda não pagos; os pagos guardam o que foi pago.
  * Na edição o valor vem como o atual (o último pago), para que mudar só o nome não volte ao valor antigo.
+ * "No cartão" é a conta cobrada no cartão (academia, streaming): todo mês vira compra na fatura.
  */
 function FormularioConta({ conta, valorAtual, mes, aoTerminar }: { conta?: Conta; valorAtual?: number; mes: string; aoTerminar: () => void }) {
+  const cartoes = useLiveQuery(() => db.cartoes.orderBy('apelido').toArray(), [])
   const [nome, setNome] = useState(conta?.nome ?? '')
   const [valor, setValor] = useState(conta ? formatarCentavos(valorAtual ?? conta.valorCentavos) : '')
   const [categoriaId, setCategoriaId] = useState(conta?.categoriaId ?? 'casa')
+  const [comoPaga, setComoPaga] = useState<'eu' | 'cartao'>(conta?.cartaoId ? 'cartao' : 'eu')
+  const [escolhaCartao, setEscolhaCartao] = useState(conta?.cartaoId ?? '')
+  const [faturaDepois, setFaturaDepois] = useState(conta?.faturaDepois ?? 1)
   const [repete, setRepete] = useState<Conta['repete']>(conta?.repete ?? 'mensal')
   const [dia, setDia] = useState(conta?.dia ?? 10)
   const [vencimento, setVencimento] = useState(conta && conta.repete === 'unica' ? `${conta.inicio}-${String(conta.dia).padStart(2, '0')}` : '')
   const [confirmarExclusao, setConfirmarExclusao] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
+  const noCartao = comoPaga === 'cartao'
+  const eraNoCartao = Boolean(conta?.cartaoId)
+  const cartaoId = cartoes?.some((cartao) => cartao.id === escolhaCartao) ? escolhaCartao : (cartoes?.[0]?.id ?? '')
+  // No cartão: a próxima cobrança ainda não lançada. Quem passa a cobrar no cartão começa daqui em diante.
+  const inicioNoCartao = eraNoCartao && conta ? conta.inicio : inicioDaContaNova(conta ? mesAtual() : mes, dia)
+  const proximaCobranca = eraNoCartao && conta?.ultimaGerada ? somarMeses(conta.ultimaGerada, 1) : inicioNoCartao
+
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
-    if (!nome.trim()) return setErro('Dê um nome à conta, por exemplo Aluguel.')
+    if (!nome.trim()) return setErro(noCartao ? 'Dê um nome à conta, por exemplo Academia.' : 'Dê um nome à conta, por exemplo Aluguel.')
     const centavos = centavosDoTexto(valor)
     if (!centavos) return setErro('Digite o valor da conta. Se ele varia, use um valor aproximado.')
-    let inicio = conta?.repete === 'mensal' && repete === 'mensal' ? conta.inicio : inicioDaContaNova(mes, dia)
+    if (noCartao) {
+      if (!cartaoId) return setErro('Cadastre um cartão na tela Fatura para usar esta opção.')
+      await salvarConta(
+        {
+          nome,
+          categoriaId,
+          valorCentavos: centavos,
+          dia,
+          repete: 'mensal',
+          inicio: inicioNoCartao,
+          cartaoId,
+          faturaDepois,
+          ultimaGerada: eraNoCartao ? (conta?.ultimaGerada ?? null) : null,
+        },
+        conta?.id,
+      )
+      return aoTerminar()
+    }
+    // Deixou de ser no cartão: a conta segue a partir do mês seguinte à última cobrança lançada.
+    const inicioDeQuemSaiDoCartao = conta?.ultimaGerada ? somarMeses(conta.ultimaGerada, 1) : conta?.inicio
+    let inicio =
+      eraNoCartao && inicioDeQuemSaiDoCartao
+        ? inicioDeQuemSaiDoCartao
+        : conta?.repete === 'mensal' && repete === 'mensal'
+          ? conta.inicio
+          : inicioDaContaNova(mes, dia)
     let diaFinal = dia
     if (repete === 'unica') {
       if (!dataPlausivel(vencimento)) return setErro('Escolha a data de vencimento.')
       inicio = vencimento.slice(0, 7)
       diaFinal = Number(vencimento.slice(8, 10))
     }
-    await salvarConta({ nome, categoriaId, valorCentavos: centavos, dia: diaFinal, repete, inicio }, conta?.id)
+    await salvarConta({ nome, categoriaId, valorCentavos: centavos, dia: diaFinal, repete, inicio, cartaoId: null }, conta?.id)
     aoTerminar()
   }
 
@@ -458,7 +537,11 @@ function FormularioConta({ conta, valorAtual, mes, aoTerminar }: { conta?: Conta
           <span aria-hidden="true">R$</span>
           <input className="num" value={valor} onChange={(evento) => setValor(evento.target.value)} placeholder="0,00" inputMode="decimal" autoComplete="off" />
         </span>
-        <span className="campo-dica">Se varia, como luz e água, use um valor aproximado: você corrige ao pagar.</span>
+        <span className="campo-dica">
+          {noCartao
+            ? 'Se o valor mudar, edite a conta: vale para as próximas cobranças.'
+            : 'Se varia, como luz e água, use um valor aproximado: você corrige ao pagar.'}
+        </span>
       </label>
       <label className="campo">
         <span>Categoria</span>
@@ -471,33 +554,95 @@ function FormularioConta({ conta, valorAtual, mes, aoTerminar }: { conta?: Conta
         </select>
       </label>
       <div className="campo">
-        <span id="rotulo-repete">Repete</span>
-        <div className="segmentado segmentado-folha" role="group" aria-labelledby="rotulo-repete">
-          <button type="button" aria-pressed={repete === 'mensal'} onClick={() => setRepete('mensal')}>
-            Todo mês
+        <span id="rotulo-como-paga">Como paga</span>
+        <div className="segmentado segmentado-folha" role="group" aria-labelledby="rotulo-como-paga">
+          <button type="button" aria-pressed={!noCartao} onClick={() => setComoPaga('eu')}>
+            Eu pago
           </button>
-          <button type="button" aria-pressed={repete === 'unica'} onClick={() => setRepete('unica')}>
-            Uma vez só
+          <button type="button" aria-pressed={noCartao} onClick={() => setComoPaga('cartao')}>
+            No cartão
           </button>
         </div>
+        <span className="campo-dica">
+          {noCartao
+            ? 'Cobrada todo mês no cartão, como academia: entra sozinha na fatura e nos gastos.'
+            : 'Boleto, Pix ou débito: você marca como paga em Contas a pagar.'}
+        </span>
       </div>
-      {repete === 'mensal' ? (
-        <label className="campo">
-          <span>Vence todo dia</span>
-          <select value={dia} onChange={(evento) => setDia(Number(evento.target.value))}>
-            {DIAS.map((numero) => (
-              <option key={numero} value={numero}>
-                {numero}
-              </option>
-            ))}
-          </select>
-          {!conta && <span className="campo-dica">A primeira é a de {mesLongo(inicioDaContaNova(mes, dia))}.</span>}
-        </label>
+      {noCartao ? (
+        <>
+          {cartoes && cartoes.length === 0 ? (
+            <p className="campo-dica campo-aviso">Cadastre um cartão na tela Fatura para usar esta opção.</p>
+          ) : (
+            <label className="campo">
+              <span>Cartão</span>
+              <select value={cartaoId} onChange={(evento) => setEscolhaCartao(evento.target.value)}>
+                {cartoes?.map((cartao) => (
+                  <option key={cartao.id} value={cartao.id}>
+                    {cartao.apelido}
+                    {cartao.final ? ` ••${cartao.final}` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="campo">
+            <span>Cobrada todo dia</span>
+            <select value={dia} onChange={(evento) => setDia(Number(evento.target.value))}>
+              {DIAS.map((numero) => (
+                <option key={numero} value={numero}>
+                  {numero}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="campo">
+            <span id="rotulo-fatura">{eraNoCartao ? 'Cai na fatura' : '1ª fatura'}</span>
+            <div className="segmentado segmentado-folha" role="group" aria-labelledby="rotulo-fatura">
+              {[0, 1].map((depois) => (
+                <button key={depois} type="button" className="primeira-maiuscula" aria-pressed={faturaDepois === depois} onClick={() => setFaturaDepois(depois)}>
+                  {eraNoCartao ? (depois === 0 ? 'Do mesmo mês' : 'Do mês seguinte') : nomeDoMes(somarMeses(proximaCobranca, depois))}
+                </button>
+              ))}
+            </div>
+            <span className="campo-dica">
+              {eraNoCartao ? 'A próxima cobrança é' : 'A primeira cobrança é'} em {diaLongo(vencimentoNoMes(proximaCobranca, dia)).toLowerCase()} e cai na fatura de{' '}
+              {mesLongo(somarMeses(proximaCobranca, faturaDepois))}.
+            </span>
+          </div>
+        </>
       ) : (
-        <label className="campo">
-          <span>Vencimento</span>
-          <input type="date" value={vencimento} onChange={(evento) => setVencimento(evento.target.value)} />
-        </label>
+        <>
+          <div className="campo">
+            <span id="rotulo-repete">Repete</span>
+            <div className="segmentado segmentado-folha" role="group" aria-labelledby="rotulo-repete">
+              <button type="button" aria-pressed={repete === 'mensal'} onClick={() => setRepete('mensal')}>
+                Todo mês
+              </button>
+              <button type="button" aria-pressed={repete === 'unica'} onClick={() => setRepete('unica')}>
+                Uma vez só
+              </button>
+            </div>
+          </div>
+          {repete === 'mensal' ? (
+            <label className="campo">
+              <span>Vence todo dia</span>
+              <select value={dia} onChange={(evento) => setDia(Number(evento.target.value))}>
+                {DIAS.map((numero) => (
+                  <option key={numero} value={numero}>
+                    {numero}
+                  </option>
+                ))}
+              </select>
+              {!conta && <span className="campo-dica">A primeira é a de {mesLongo(inicioDaContaNova(mes, dia))}.</span>}
+            </label>
+          ) : (
+            <label className="campo">
+              <span>Vencimento</span>
+              <input type="date" value={vencimento} onChange={(evento) => setVencimento(evento.target.value)} />
+            </label>
+          )}
+        </>
       )}
       {erro && (
         <p className="erro" role="alert">
@@ -511,9 +656,11 @@ function FormularioConta({ conta, valorAtual, mes, aoTerminar }: { conta?: Conta
         (confirmarExclusao ? (
           <div className="confirmar-exclusao">
             <p className="folha-texto">
-              {contaAparece(conta, mes) && conta.repete === 'mensal'
-                ? 'A conta some de todos os meses. As despesas já pagas continuam nos gastos.'
-                : 'A conta some da lista. Se já foi paga, a despesa continua nos gastos.'}
+              {conta.cartaoId
+                ? 'As próximas cobranças deixam de entrar na fatura. As compras já lançadas continuam nos gastos.'
+                : contaAparece(conta, mes) && conta.repete === 'mensal'
+                  ? 'A conta some de todos os meses. As despesas já pagas continuam nos gastos.'
+                  : 'A conta some da lista. Se já foi paga, a despesa continua nos gastos.'}
             </p>
             <button type="button" className="botao-principal botao-perigo" onClick={() => void excluirConta(conta.id).then(aoTerminar)}>
               Excluir conta

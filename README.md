@@ -77,15 +77,18 @@ az staticwebapp secrets list -n gestorfinanceiro-swa -g rg-gestorfinanceiro --qu
   - teclado próprio, com suporte ao teclado físico no computador: números, vírgula, apagar, Enter salva e Esc fecha;
   - categoria e pagamento já vêm com o último usado;
   - no crédito, você escolhe em que fatura a compra cai ("Fatura" ou "1ª fatura");
+  - em Parcelas, "Todo mês" faz da despesa no crédito uma despesa fixa (academia, streaming): ela vira uma cobrança mensal no cartão;
   - cartões e pessoas são cadastrados na hora; os 4 últimos números e o dia de vencimento da fatura são opcionais.
 - **Compra de outra pessoa:** gera uma parcela por mês a partir do mês da 1ª parcela, fora dos seus gastos.
 - **A receber** (`/receber`, tocando em "Parcelas a receber"): atrasadas e um bloco por mês, filtro por pessoa, e cada parcela é marcada como recebida com um toque.
 - **Fatura** (`/faturas`, tocando em "Faturas deste mês"): um cartão e um mês por vez, com o total, sua parte, o que é de outras pessoas e as suas compras. As compras de outras pessoas vêm num bloco por pessoa, com o total dela na fatura e quanto ainda falta receber. Dá para marcar a parcela de alguém como recebida, marcar a fatura como paga (com o dia) e desmarcar, editar o cartão (nome, final e vencimento) e cadastrar cartão no "+". Excluir um cartão só é possível quando ele não tem compras.
-- **Contas a pagar** (`/contas`, tocando em "Contas a pagar no mês"): um mês por vez, com quanto falta pagar, o total, o já pago e as atrasadas de meses anteriores. Entram as contas cadastradas e as faturas dos cartões.
+- **Contas a pagar** (`/contas`, tocando em "Contas a pagar no mês"): um mês por vez, com quanto falta pagar, o total (dividido em sua parte e de outras pessoas, quando as faturas têm compras de outras pessoas), o já pago e as atrasadas de meses anteriores. Entram as contas cadastradas e as faturas dos cartões.
   - A conta pode repetir todo mês ou ser de uma vez só. O valor sugerido ao pagar é o último pago (ou o editado depois dele), e dá para corrigir.
   - Marcar uma conta como paga lança a despesa no dia e na forma do pagamento. Desmarcar pede confirmação e apaga essa despesa.
   - Pagar a fatura aqui é a mesma marcação da tela Fatura e não lança despesa, porque as compras já estão nos gastos.
   - Tocar na conta abre a edição (e a exclusão); tocar na fatura abre a tela Fatura daquele mês.
+  - Conta "No cartão" (cobrança mensal no cartão, como academia): todo mês, no dia da cobrança, ela entra sozinha como compra sua na fatura do cartão e nos gastos; os meses seguintes aparecem na fatura como "prevista". Ela não vira linha a pagar (já está na fatura) e fica na lista "Cobradas no cartão", onde se edita ou exclui. A mesma cobrança nasce de "Todo mês" no lançamento.
+- **Cobranças no cartão** ficam em `contas` com `cartaoId`; cada mês lançado é uma compra comum em `lancamentos`, com id fixo por conta e mês e `contaId`. Quem lança é o próprio app (ao abrir, ao voltar ao app e quando as contas mudam); com o id fixo, dois aparelhos lançam a mesma compra, sem duplicar.
 - **Desfazer:** depois de salvar, o aviso tem um botão Desfazer.
 
 Ainda não existem: editar ou apagar lançamentos, contas a receber fora do cartão, orçamento e metas, relatórios, backup e exportação.

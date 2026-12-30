@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { type FormEvent, useState } from 'react'
-import { adicionarCartao, type Cartao, contarComprasDoCartao, editarCartao, excluirCartao } from '../dados/db'
+import { adicionarCartao, type Cartao, editarCartao, excluirCartao, usoDoCartao } from '../dados/db'
 
 /**
  * Cadastro e edição de cartão de crédito: só o nome é obrigatório; os 4 últimos números ajudam a
  * distinguir e o dia de vencimento põe a fatura em Contas a pagar. Na edição, o cartão só pode ser
- * excluído se não tiver compras.
+ * excluído se não tiver compras nem cobranças mensais.
  */
 export default function FormularioCartao({
   cartao,
@@ -21,7 +21,7 @@ export default function FormularioCartao({
   const [diaVencimento, setDiaVencimento] = useState(cartao?.diaVencimento ? String(cartao.diaVencimento) : '')
   const [confirmarExclusao, setConfirmarExclusao] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
-  const compras = useLiveQuery(() => (cartao ? contarComprasDoCartao(cartao.id) : 0), [cartao?.id])
+  const uso = useLiveQuery(() => (cartao ? usoDoCartao(cartao.id) : { compras: 0, cobrancas: 0 }), [cartao?.id])
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -84,14 +84,20 @@ export default function FormularioCartao({
         Salvar cartão
       </button>
       {cartao &&
-        compras !== undefined &&
+        uso !== undefined &&
         (confirmarExclusao ? (
           <div className="confirmar-exclusao">
-            {compras > 0 ? (
+            {uso.compras + uso.cobrancas > 0 ? (
               <>
                 <p className="folha-texto">
-                  Este cartão tem {compras === 1 ? '1 compra lançada' : `${compras} compras lançadas`}, por isso não pode ser excluído: as faturas e o que outras
-                  pessoas devem dependem dele.
+                  Este cartão tem{' '}
+                  {[
+                    uso.compras > 0 ? (uso.compras === 1 ? '1 compra lançada' : `${uso.compras} compras lançadas`) : null,
+                    uso.cobrancas > 0 ? (uso.cobrancas === 1 ? '1 cobrança mensal' : `${uso.cobrancas} cobranças mensais`) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' e ')}
+                  , por isso não pode ser excluído: as faturas e o que outras pessoas devem dependem dele.
                 </p>
                 <button type="button" className="botao-secundario" onClick={() => setConfirmarExclusao(false)}>
                   Entendi

@@ -19,6 +19,7 @@ import {
   NOMES_FORMA,
   nomeDoCartao,
   pedirArmazenamentoPersistente,
+  salvarCobrancaNoCartao,
   salvarLancamento,
   type TipoLancamento,
 } from '../dados/db'
@@ -60,6 +61,8 @@ export default function Lancamento() {
   const [escolhaForma, setEscolhaForma] = useState<FormaPagamento | null>(null)
   const [escolhaCartao, setEscolhaCartao] = useState<string | null>(null)
   const [parcelas, setParcelas] = useState(1)
+  /** Despesa fixa no crédito (academia, streaming): a compra se repete todo mês no cartão. */
+  const [todoMes, setTodoMes] = useState(false)
   const [descricao, setDescricao] = useState('')
   const [pessoaId, setPessoaId] = useState<string | null>(null)
   const [primeiraParcela, setPrimeiraParcela] = useState(() => somarMeses(mesAtual(), 1))
@@ -134,9 +137,10 @@ export default function Lancamento() {
   const centavos = centavosDe(entrada)
   const usaCartao = tipo === 'terceiro' || (tipo === 'despesa' && forma === 'credito')
   const usaParcelas = usaCartao
-  const quantidadeParcelas = usaParcelas ? parcelas : 1
+  const repeteTodoMes = todoMes && tipo === 'despesa' && forma === 'credito'
+  const quantidadeParcelas = usaParcelas && !repeteTodoMes ? parcelas : 1
   // Na compra de outra pessoa o que importa é a parcela dela; na sua, em que fatura a compra cai.
-  const rotuloMes = tipo === 'terceiro' ? '1ª parcela' : quantidadeParcelas > 1 ? '1ª fatura' : 'Fatura'
+  const rotuloMes = tipo === 'terceiro' ? '1ª parcela' : quantidadeParcelas > 1 || repeteTodoMes ? '1ª fatura' : 'Fatura'
 
   let falta: 'valor' | 'pessoa' | 'cartao' | null = null
   if (centavos === 0) falta = 'valor'
@@ -176,7 +180,7 @@ export default function Lancamento() {
     setSalvando(true)
     setErro(null)
     try {
-      const id = await salvarLancamento({
+      const novo = {
         tipo,
         valorCentavos: centavos,
         data,
@@ -187,13 +191,16 @@ export default function Lancamento() {
         parcelas: quantidadeParcelas,
         pessoaId: tipo === 'terceiro' ? pessoaId : null,
         primeiraParcela: usaCartao ? primeiraParcela : null,
-      })
+      }
+      const id = repeteTodoMes
+        ? await salvarCobrancaNoCartao({ ...novo, nome: novo.descricao || categoriaPorId(categoriaId)?.nome || 'Despesa fixa' })
+        : await salvarLancamento(novo)
       const valor = formatarReais(centavos)
       mostrarAviso({
         lancamentoId: id,
         texto:
           tipo === 'despesa'
-            ? `Despesa de ${valor} salva`
+            ? `Despesa de ${valor} salva${repeteTodoMes ? ' · repete todo mês' : ''}`
             : tipo === 'receita'
               ? `Receita de ${valor} salva`
               : `Compra de ${primeiroNome(pessoa?.nome ?? '')} salva: ${quantidadeParcelas === 1 ? `${valor} à vista` : descreverParcelas(centavos, quantidadeParcelas)}`,
@@ -346,7 +353,13 @@ export default function Lancamento() {
           )}
           {usaParcelas && (
             <Linha rotulo="Parcelas" aoTocar={() => setFolha('parcelas')}>
-              {quantidadeParcelas === 1 ? 'À vista' : centavos > 0 ? descreverParcelas(centavos, quantidadeParcelas) : `${quantidadeParcelas}x`}
+              {repeteTodoMes
+                ? 'Todo mês'
+                : quantidadeParcelas === 1
+                  ? 'À vista'
+                  : centavos > 0
+                    ? descreverParcelas(centavos, quantidadeParcelas)
+                    : `${quantidadeParcelas}x`}
             </Linha>
           )}
           {usaCartao && (
@@ -378,6 +391,11 @@ export default function Lancamento() {
 
       <div className="lancamento-base">
         {/* A confirmação da divisão fica presa acima do teclado: visível em qualquer altura de tela. */}
+        {repeteTodoMes && cartao && (
+          <p className="nota">
+            Repete todo dia {Number(data.slice(8, 10))} no {cartao.apelido} · 1ª fatura {mesCurto(primeiraParcela)}
+          </p>
+        )}
         {tipo === 'terceiro' && (
           <p className="nota">
             Não entra nos seus gastos ·{' '}
@@ -483,11 +501,24 @@ export default function Lancamento() {
                   : primeira === demais
                     ? `de ${formatarReais(demais)}`
                     : `1ª ${formatarReais(primeira)}, demais ${formatarReais(demais)}`
-            return (
-              <Opcao key={quantidade} marcada={quantidadeParcelas === quantidade} detalhe={detalhe} aoTocar={() => (setParcelas(quantidade), fechar())}>
+            const opcao = (
+              <Opcao
+                key={quantidade}
+                marcada={!repeteTodoMes && quantidadeParcelas === quantidade}
+                detalhe={detalhe}
+                aoTocar={() => (setParcelas(quantidade), setTodoMes(false), fechar())}
+              >
                 {quantidade === 1 ? 'À vista' : `${quantidade}x`}
               </Opcao>
             )
+            // Logo depois de "À vista": a despesa fixa, que se repete no cartão todo mês.
+            if (quantidade !== 1 || tipo !== 'despesa') return opcao
+            return [
+              opcao,
+              <Opcao key="todo-mes" marcada={repeteTodoMes} detalhe="Despesa fixa, como academia" aoTocar={() => (setTodoMes(true), setParcelas(1), fechar())}>
+                Todo mês
+              </Opcao>,
+            ]
           })}
         </div>
       </Folha>

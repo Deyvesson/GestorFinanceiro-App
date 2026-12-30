@@ -231,11 +231,15 @@ export default function Faturas() {
                 {resumo.suas.map((item) => {
                   const categoria = categoriaPorId(item.lancamento.categoriaId)
                   const titulo = item.lancamento.descricao || categoria?.nome || 'Sem categoria'
-                  const detalhe = [item.lancamento.descricao ? categoria?.nome : null, diaCurto(item.lancamento.data), rotuloParcela(item)]
+                  // Cobrança mensal no cartão: "todo mês"; a de um mês que ainda não chegou é prevista.
+                  const quando = item.prevista ? `prevista ${diaCurto(item.lancamento.data)}` : diaCurto(item.lancamento.data)
+                  const detalhe = (
+                    item.lancamento.contaId ? [quando, 'todo mês'] : [item.lancamento.descricao ? categoria?.nome : null, quando, rotuloParcela(item)]
+                  )
                     .filter(Boolean)
                     .join(' · ')
                   return (
-                    <li key={item.chave} className="item">
+                    <li key={item.chave} className={`item${item.prevista ? ' compra-prevista' : ''}`}>
                       <IconeCategoria id={item.lancamento.categoriaId} tamanho={44} />
                       <span className="item-texto">
                         <span className="item-titulo">{titulo}</span>

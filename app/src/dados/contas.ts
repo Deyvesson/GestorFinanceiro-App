@@ -1,7 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { hoje, somarMeses } from './datas'
+import { hoje, somarMeses, vencimentoNoMes } from './datas'
 import { type Cartao, type Conta, db, idDoPagamento, type PagamentoConta } from './db'
 import { faturaDe, type ResumoFatura, useFaturas } from './faturas'
+
+export { vencimentoNoMes }
 
 // As contas de um mês juntam as contas cadastradas (todo mês ou uma vez) e as faturas dos cartões.
 // Nada disso é gravado por mês: a lista sai das contas, dos pagamentos e das faturas a cada leitura.
@@ -15,6 +17,8 @@ export interface ItemConta {
   vencimento: string | null
   /** Valor pago, quando paga; senão, o valor sugerido para o mês. */
   valorCentavos: number
+  /** Quanto do valor é de compras de outras pessoas (só na fatura de cartão). */
+  deOutrosCentavos: number
   paga: boolean
   pagaEm: string | null
   /** Quando foi marcada como paga: desempata as pagas no mesmo dia. */
@@ -30,6 +34,9 @@ export interface ContasDoMes {
   aPagar: ItemConta[]
   pagas: ItemConta[]
   totalCentavos: number
+  /** O total dividido: o que é do usuário (contas e a parte dele nas faturas) e o que é de outras pessoas. */
+  suaParteCentavos: number
+  deOutrosCentavos: number
   pagoCentavos: number
   faltaCentavos: number
   /** Contas vencidas e não pagas de meses anteriores (até 12 meses para trás). */
@@ -41,16 +48,6 @@ export interface DadosDasContas {
   pagamentos: Map<string, PagamentoConta>
   cartoes: Cartao[]
   faturas: Map<string, ResumoFatura>
-}
-
-function diasNoMes(mes: string): number {
-  const [ano, numero] = mes.split('-').map(Number)
-  return new Date(ano, numero, 0).getDate()
-}
-
-/** Dia de vencimento dentro do mês: o dia 31 vira o último dia em meses mais curtos. */
-export function vencimentoNoMes(mes: string, dia: number): string {
-  return `${mes}-${String(Math.min(dia, diasNoMes(mes))).padStart(2, '0')}`
 }
 
 export function contaAparece(conta: Conta, mes: string): boolean {
@@ -73,7 +70,8 @@ export function valorDaConta(conta: Conta, pagamentos: Map<string, PagamentoCont
 function itensDoMes(mes: string, dados: DadosDasContas): ItemConta[] {
   const itens: ItemConta[] = []
   for (const conta of dados.contas) {
-    if (!contaAparece(conta, mes)) continue
+    // A cobrada no cartão já está dentro da fatura; como conta própria, contaria duas vezes.
+    if (conta.cartaoId || !contaAparece(conta, mes)) continue
     const pagamento = dados.pagamentos.get(idDoPagamento(conta.id, mes))
     const paga = pagamento?.paga === 1
     itens.push({
@@ -82,6 +80,7 @@ function itensDoMes(mes: string, dados: DadosDasContas): ItemConta[] {
       nome: conta.nome,
       vencimento: vencimentoNoMes(mes, conta.dia),
       valorCentavos: paga && pagamento.valorCentavos ? pagamento.valorCentavos : valorDaConta(conta, dados.pagamentos),
+      deOutrosCentavos: 0,
       paga,
       pagaEm: paga ? pagamento.pagaEm : null,
       marcadaEm: paga ? pagamento.atualizadoEm : null,
@@ -100,6 +99,7 @@ function itensDoMes(mes: string, dados: DadosDasContas): ItemConta[] {
       nome: `Fatura ${cartao.apelido}`,
       vencimento: cartao.diaVencimento ? vencimentoNoMes(mes, cartao.diaVencimento) : null,
       valorCentavos: fatura.totalCentavos,
+      deOutrosCentavos: fatura.deOutrosCentavos,
       paga,
       pagaEm: paga ? (fatura.situacao?.pagaEm ?? null) : null,
       marcadaEm: paga ? (fatura.situacao?.atualizadoEm ?? null) : null,
@@ -140,7 +140,27 @@ export function montarContasDoMes(mes: string, dados: DadosDasContas): ContasDoM
 
   const pagoCentavos = soma(pagas)
   const faltaCentavos = soma(aPagar)
-  return { mes, aPagar, pagas, totalCentavos: pagoCentavos + faltaCentavos, pagoCentavos, faltaCentavos, anteriores }
+  const totalCentavos = pagoCentavos + faltaCentavos
+  const deOutrosCentavos = itens.reduce((total, item) => total + item.deOutrosCentavos, 0)
+  return {
+    mes,
+    aPagar,
+    pagas,
+    totalCentavos,
+    suaParteCentavos: totalCentavos - deOutrosCentavos,
+    deOutrosCentavos,
+    pagoCentavos,
+    faltaCentavos,
+    anteriores,
+  }
+}
+
+/** Cobranças mensais no cartão em vigor no mês, pelo nome: ficam à parte, fora dos totais. */
+export function cobrancasNoCartaoDoMes(mes: string, dados: DadosDasContas): Conta[] {
+  const cartoes = new Set(dados.cartoes.map((cartao) => cartao.id))
+  return dados.contas
+    .filter((conta) => conta.cartaoId && cartoes.has(conta.cartaoId) && conta.inicio <= mes)
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
 }
 
 /** Contas, pagamentos, cartões e faturas, relidos quando qualquer um deles muda. */

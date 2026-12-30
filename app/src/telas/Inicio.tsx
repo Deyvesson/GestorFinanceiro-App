@@ -167,7 +167,7 @@ function ItemLancamento({ item, novo, cartao, pessoa }: { item: Lancamento; novo
   const categoria = categoriaPorId(item.categoriaId)
   // Na lista o apelido basta; os números finais ficam para a escolha do cartão.
   const meio = cartao ? cartao.apelido : item.forma ? NOMES_FORMA[item.forma] : null
-  const parcelado = item.parcelas > 1 ? `${item.parcelas}x` : null
+  const parcelado = item.contaId ? 'todo mês' : item.parcelas > 1 ? `${item.parcelas}x` : null
 
   let titulo: string
   let detalhe: string

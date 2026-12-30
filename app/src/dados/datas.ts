@@ -71,3 +71,13 @@ export function diaLongo(dia: string): string {
   const anoAtual = new Date().getFullYear()
   return `${numero} de ${MESES[mes - 1]}${ano === anoAtual ? '' : ` de ${ano}`}`
 }
+
+function diasNoMes(mes: string): number {
+  const [ano, numero] = mes.split('-').map(Number)
+  return new Date(ano, numero, 0).getDate()
+}
+
+/** Dia de vencimento dentro do mês: o dia 31 vira o último dia em meses mais curtos. */
+export function vencimentoNoMes(mes: string, dia: number): string {
+  return `${mes}-${String(Math.min(dia, diasNoMes(mes))).padStart(2, '0')}`
+}

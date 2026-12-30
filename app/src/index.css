@@ -916,8 +916,16 @@ label.linha:focus-within {
   font-weight: 600;
 }
 
-.mes-titulo + .grupo {
+.mes-titulo + .grupo,
+.lista-nota + .grupo {
   margin-top: 8px;
+}
+
+/* Explicação curta sob o título de uma lista, quando ela não soma como as outras. */
+.lista-nota {
+  margin: 4px 20px 0;
+  color: var(--tinta-2);
+  font-size: 13px;
 }
 
 .valor-atrasado {
@@ -1349,6 +1357,33 @@ label.linha:focus-within {
   font-weight: 400;
 }
 
+.campo-aviso {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--fundo);
+  color: var(--tinta);
+}
+
+/* Cobrança no cartão de um mês que ainda não chegou: conta no total, em tom de previsão. */
+.compra-prevista .item-titulo,
+.compra-prevista .item-valor {
+  color: var(--tinta-2);
+}
+
+.compra-prevista .item-valor {
+  font-weight: 500;
+}
+
+/* Sem o círculo de marcar, a linha da cobrança no cartão vai até a borda. */
+.conta-no-cartao {
+  padding-right: 0;
+}
+
+.conta-no-cartao .conta-abrir {
+  padding-right: 14px;
+}
+
 /* ---------- Conta ---------- */
 
 .conta-quem {
@@ -1438,6 +1473,11 @@ label.linha:focus-within {
     --tam-icone: 40px;
     gap: 10px;
     padding-left: 12px;
+  }
+
+  .conta-abrir .item-titulo {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   /* Compra de outra pessoa na fatura: recuo menor e o nome quebra em vez de sumir em reticências. */

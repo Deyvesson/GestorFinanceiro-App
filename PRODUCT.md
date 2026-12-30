@@ -66,9 +66,12 @@ Outros diferenciais oferecidos e **não** escolhidos como centro: previsibilidad
   - na fatura, as compras de outras pessoas aparecem num bloco por pessoa, com o total dela naquela fatura e quanto ainda falta receber (pedido do usuário em 30/12/2026).
 - **Contas a pagar (respostas do usuário em 30/12/2026):**
   - a tela mostra um mês por vez ("As contas do mês"): quanto falta pagar, as contas a pagar (atrasadas e as que vencem primeiro no topo) e as pagas;
+  - o total do mês mostra quanto é do usuário e quanto é de outras pessoas (compras delas nas faturas), como na tela Fatura (pedido do usuário em 30/12/2026);
   - marcar uma conta como paga lança a despesa sozinho, na categoria da conta, com o dia e a forma do pagamento; desmarcar apaga essa despesa;
   - as faturas dos cartões entram na lista do mês. Cada cartão tem um dia de vencimento opcional. Pagar a fatura nas contas ou na tela Fatura é a mesma marcação e não vira despesa;
-  - a conta pode repetir todo mês no mesmo dia ou ser de uma vez só. O valor sugerido ao pagar é o último pago, e o usuário corrige quando ele varia (luz, água).
+  - a conta pode repetir todo mês no mesmo dia ou ser de uma vez só. O valor sugerido ao pagar é o último pago, e o usuário corrige quando ele varia (luz, água);
+  - contas mensais cobradas no cartão (academia, streaming) têm as duas entradas, a pedido do usuário: "Como paga: No cartão" na conta e "Todo mês" nas parcelas do lançamento no crédito. As duas criam a mesma cobrança mensal no cartão. O usuário escolhe a 1ª fatura (do mês da cobrança ou do seguinte); as seguintes caem mês a mês;
+  - a cobrança no cartão vira compra sua na fatura no dia da cobrança (e entra nos gastos); os meses que ainda não chegaram aparecem na fatura como previstos. Ela não aparece como conta a pagar, para não contar duas vezes, e fica listada à parte em "Cobradas no cartão".
 - **Entrada de dados na primeira versão:** só lançamento manual; recorrências se repetem sozinhas. Importar extrato (CSV/OFX) e conexão bancária (Open Finance) estão fora da primeira versão.
 - **Um usuário, dados na nuvem:** os dados sincronizam entre os aparelhos dessa pessoa. Não há compartilhamento entre pessoas.
 - **Custo:** tudo cabe nos planos gratuitos (Static Web Apps Free e Cosmos DB free tier). Nenhum recurso pago entra sem decisão explícita do usuário.
@@ -85,7 +88,9 @@ Outros diferenciais oferecidos e **não** escolhidos como centro: previsibilidad
   - excluir uma conta apaga a conta e os meses dela, mas mantém nos gastos as despesas já pagas;
   - editar uma conta muda os meses ainda não pagos; os pagos guardam o valor que foi pago;
   - "Atrasadas de meses anteriores" olha até 12 meses para trás;
-  - conta paga só por Pix, débito ou dinheiro (crédito fica de fora, porque aí a despesa seria uma compra na fatura);
+  - conta paga pelo usuário só por Pix, débito ou dinheiro; a cobrada no cartão é a opção "No cartão";
+  - editar uma cobrança no cartão vale para as próximas cobranças; excluir mantém nos gastos as compras já lançadas; um cartão com cobrança mensal não pode ser excluído;
+  - "Desfazer" depois de um lançamento "Todo mês" apaga a compra e a cobrança mensal;
   - o dia de vencimento do cartão é definido no cadastro do cartão ou em "Editar cartão", na tela Fatura; num mês mais curto, vale o último dia do mês;
   - Cosmos DB: database `gestorfinanceiro` com 400 RU/s compartilhados entre os containers, deixando 600 RU/s da camada gratuita para outro app.
 - **Em aberto:**

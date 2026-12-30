@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { dividirParcelas } from './dinheiro'
-import { somarMeses } from './datas'
+import { hoje, somarMeses, vencimentoNoMes } from './datas'
 
 export type TipoLancamento = 'despesa' | 'receita' | 'terceiro'
 export type FormaPagamento = 'credito' | 'debito' | 'pix' | 'dinheiro'
@@ -29,6 +29,8 @@ export interface Lancamento {
    * Compras no crédito anteriores a esse campo não o têm: valem a partir do mês seguinte à compra.
    */
   primeiraParcela: string | null
+  /** A cobrança mensal no cartão que lançou esta compra (ausente nas compras lançadas à mão). */
+  contaId?: string | null
   criadoEm: string
   /** Última alteração neste aparelho ou no servidor; decide quem vence na sincronização. */
   atualizadoEm: string
@@ -101,8 +103,17 @@ export interface Conta {
   valorCentavos: number
   dia: number
   repete: 'mensal' | 'unica'
-  /** Primeiro mês, "AAAA-MM". */
+  /** Primeiro mês, "AAAA-MM". Na cobrada no cartão, o mês da primeira cobrança. */
   inicio: string
+  /**
+   * Cobrada no cartão: não é paga em Contas. Todo mês, no dia `dia`, a cobrança entra sozinha como
+   * compra sua na fatura deste cartão (e nos gastos). Ausente ou null na conta que o usuário paga.
+   */
+  cartaoId?: string | null
+  /** Meses entre a cobrança e a fatura em que ela cai: 0, a do mesmo mês; 1, a do mês seguinte. */
+  faturaDepois?: number
+  /** Último mês de cobrança já lançado como compra; os seguintes aparecem como previstos na fatura. */
+  ultimaGerada?: string | null
   criadoEm: string
   atualizadoEm: string
   sincronizado: 0 | 1
@@ -267,10 +278,19 @@ export async function salvarLancamento(novo: NovoLancamento): Promise<string> {
   return id
 }
 
-/** Apaga o lançamento e as parcelas dele, deixando a exclusão anotada para o servidor. */
+/**
+ * Apaga o lançamento e as parcelas dele, deixando a exclusão anotada para o servidor. Se ele criou
+ * uma cobrança mensal no cartão ("Todo mês"), a cobrança também sai: desfazer volta ao que era.
+ */
 export async function desfazerLancamento(id: string): Promise<void> {
   const agora = new Date().toISOString()
-  await db.transaction('rw', [db.lancamentos, db.parcelas, db.exclusoes], async () => {
+  await db.transaction('rw', [db.lancamentos, db.parcelas, db.contas, db.exclusoes], async () => {
+    const lancamento = await db.lancamentos.get(id)
+    const conta = lancamento?.contaId ? await db.contas.get(lancamento.contaId) : undefined
+    if (conta && lancamento && conta.inicio === lancamento.data.slice(0, 7)) {
+      await db.contas.delete(conta.id)
+      await db.exclusoes.put({ chave: `contas:${conta.id}`, colecao: 'contas', id: conta.id, atualizadoEm: agora })
+    }
     const parcelas = await db.parcelas.where('lancamentoId').equals(id).primaryKeys()
     await db.parcelas.bulkDelete(parcelas)
     await db.lancamentos.delete(id)
@@ -339,19 +359,21 @@ export async function editarCartao(id: string, dados: DadosCartao): Promise<void
   avisarMudanca()
 }
 
-/** Compras lançadas no cartão: as suas no crédito e as de outras pessoas. */
-export function contarComprasDoCartao(id: string): Promise<number> {
-  return db.lancamentos.where('cartaoId').equals(id).count()
+/** O que depende do cartão: compras lançadas (suas e de outras pessoas) e cobranças mensais. */
+export async function usoDoCartao(id: string): Promise<{ compras: number; cobrancas: number }> {
+  const [compras, contas] = await Promise.all([db.lancamentos.where('cartaoId').equals(id).count(), db.contas.toArray()])
+  return { compras, cobrancas: contas.filter((conta) => conta.cartaoId === id).length }
 }
 
 /**
- * Apaga o cartão e as marcações de fatura paga dele. Só vale para cartão sem compras: com compras,
- * as faturas e o que outras pessoas devem perderiam o cartão, então a exclusão é recusada.
+ * Apaga o cartão e as marcações de fatura paga dele. Só vale para cartão sem compras nem cobranças
+ * mensais: com elas, as faturas e o que outras pessoas devem perderiam o cartão.
  */
 export async function excluirCartao(id: string): Promise<boolean> {
   const agora = new Date().toISOString()
-  const excluiu = await db.transaction('rw', [db.cartoes, db.lancamentos, db.faturas, db.exclusoes], async () => {
-    if ((await contarComprasDoCartao(id)) > 0) return false
+  const excluiu = await db.transaction('rw', [db.cartoes, db.lancamentos, db.contas, db.faturas, db.exclusoes], async () => {
+    const uso = await usoDoCartao(id)
+    if (uso.compras + uso.cobrancas > 0) return false
     const faturas = await db.faturas.where('cartaoId').equals(id).primaryKeys()
     await db.faturas.bulkDelete(faturas)
     await db.cartoes.delete(id)
@@ -365,7 +387,7 @@ export async function excluirCartao(id: string): Promise<boolean> {
   return excluiu
 }
 
-export type DadosConta = Pick<Conta, 'nome' | 'categoriaId' | 'valorCentavos' | 'dia' | 'repete' | 'inicio'>
+export type DadosConta = Pick<Conta, 'nome' | 'categoriaId' | 'valorCentavos' | 'dia' | 'repete' | 'inicio' | 'cartaoId' | 'faturaDepois' | 'ultimaGerada'>
 
 /** Cria a conta, ou altera uma existente (vale para os meses ainda não pagos). */
 export async function salvarConta(dados: DadosConta, id?: string): Promise<string> {
@@ -394,6 +416,96 @@ export async function excluirConta(id: string): Promise<void> {
     ])
   })
   avisarMudanca()
+}
+
+/** Id fixo da compra lançada por uma cobrança no cartão num mês: dois aparelhos geram a mesma. */
+export function idDaCobranca(contaId: string, mes: string): string {
+  return `${contaId}-${mes}`
+}
+
+/** A compra no cartão que a cobrança mensal lança no mês (mês da cobrança, não da fatura). */
+export function compraDaCobranca(conta: Conta, mes: string, agora: string): Lancamento {
+  return {
+    id: idDaCobranca(conta.id, mes),
+    tipo: 'despesa',
+    valorCentavos: conta.valorCentavos,
+    data: vencimentoNoMes(mes, conta.dia),
+    descricao: conta.nome,
+    categoriaId: conta.categoriaId,
+    forma: 'credito',
+    cartaoId: conta.cartaoId ?? null,
+    parcelas: 1,
+    pessoaId: null,
+    primeiraParcela: somarMeses(mes, conta.faturaDepois ?? 0),
+    contaId: conta.id,
+    criadoEm: agora,
+    atualizadoEm: agora,
+    sincronizado: 0,
+  }
+}
+
+/**
+ * Lança as cobranças no cartão cujo dia já chegou: uma compra por mês, do mês seguinte à última
+ * lançada até hoje. Roda ao abrir o app e quando as contas mudam; com o id fixo, repetir não duplica.
+ */
+export async function gerarCobrancasNoCartao(): Promise<number> {
+  const dia = hoje()
+  let geradas = 0
+  await db.transaction('rw', [db.contas, db.lancamentos, db.cartoes], async () => {
+    for (const conta of await db.contas.toArray()) {
+      if (!conta.cartaoId || !(await db.cartoes.get(conta.cartaoId))) continue
+      const agora = new Date().toISOString()
+      let ultima = conta.ultimaGerada ?? null
+      for (let mes = ultima ? somarMeses(ultima, 1) : conta.inicio; vencimentoNoMes(mes, conta.dia) <= dia; mes = somarMeses(mes, 1)) {
+        const compra = compraDaCobranca(conta, mes, agora)
+        if (!(await db.lancamentos.get(compra.id))) {
+          await db.lancamentos.add(compra)
+          geradas++
+        }
+        ultima = mes
+      }
+      if (ultima !== (conta.ultimaGerada ?? null)) await db.contas.update(conta.id, { ultimaGerada: ultima, atualizadoEm: agora, sincronizado: 0 })
+    }
+  })
+  if (geradas > 0) avisarMudanca()
+  return geradas
+}
+
+/**
+ * Despesa no crédito com "Todo mês": lança a compra deste mês e cria a cobrança mensal no cartão
+ * que lança as dos meses seguintes. Devolve o id da compra (o Desfazer apaga as duas).
+ */
+export async function salvarCobrancaNoCartao(novo: NovoLancamento & { nome: string }): Promise<string> {
+  const agora = new Date().toISOString()
+  const mes = novo.data.slice(0, 7)
+  const [anoCompra, mesCompra] = mes.split('-').map(Number)
+  const [anoFatura, mesFatura] = (novo.primeiraParcela ?? somarMeses(mes, 1)).split('-').map(Number)
+  const conta: Conta = {
+    id: crypto.randomUUID(),
+    nome: novo.nome.trim(),
+    categoriaId: novo.categoriaId ?? 'outros',
+    valorCentavos: novo.valorCentavos,
+    dia: Number(novo.data.slice(8, 10)),
+    repete: 'mensal',
+    inicio: mes,
+    cartaoId: novo.cartaoId,
+    faturaDepois: (anoFatura - anoCompra) * 12 + (mesFatura - mesCompra),
+    ultimaGerada: mes,
+    criadoEm: agora,
+    atualizadoEm: agora,
+    sincronizado: 0,
+  }
+  const compra: Lancamento = { ...compraDaCobranca(conta, mes, agora), data: novo.data, descricao: novo.descricao }
+  await db.transaction('rw', [db.contas, db.lancamentos, db.preferencias], async () => {
+    await db.contas.add(conta)
+    await db.lancamentos.add(compra)
+    const lembrar: Preferencia[] = [{ chave: 'forma', valor: 'credito' }]
+    if (novo.categoriaId) lembrar.push({ chave: 'categoria:despesa', valor: novo.categoriaId })
+    if (novo.cartaoId) lembrar.push({ chave: 'cartao', valor: novo.cartaoId })
+    await db.preferencias.bulkPut(lembrar)
+  })
+  avisarMudanca()
+  return compra.id
 }
 
 export function idDoPagamento(contaId: string, mes: string): string {
